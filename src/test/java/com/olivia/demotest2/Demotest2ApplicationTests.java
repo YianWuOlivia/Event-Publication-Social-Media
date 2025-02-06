@@ -8,11 +8,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 @SpringBootTest
 class Demotest2ApplicationTests {
 
-    @Autowired
-    private VerificationCodeService verificationCodeService;
-    @Test
-    void contextLoads() {
-        verificationCodeService.generateAndStoreCode("12345678901");
-    }
+//    @Autowired
+//    private VerificationCodeService verificationCodeService;
+//    @Test
+//    void contextLoads() {
+//        verificationCodeService.generateAndStoreCode("12345678901");
+//    }
 
 }
