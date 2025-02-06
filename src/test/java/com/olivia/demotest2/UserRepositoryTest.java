@@ -45,32 +45,32 @@ public class UserRepositoryTest {
 //    }
 
 
-    @Test
-    public void test() {
-        ConnectionPool connectionPool = new ConnectionPool(5, 1, TimeUnit.SECONDS);
-        Dispatcher dispatcher = new Dispatcher();
-        ArkService service = ArkService.builder()
-                .dispatcher(dispatcher)
-                .connectionPool(connectionPool)
-                .baseUrl("https://ark.cn-beijing.volces.com/api/v3")
-                .apiKey("54b41b5f-9bdf-43ed-be85-f681126f9b36")
-                .build();
-
-            System.out.println("\n----- embeddings request -----");
-
-            List<String> inputs = new ArrayList<>();
-            inputs.add("The food was delicious and the waiter...");
-            EmbeddingRequest chatCompletionRequest = EmbeddingRequest.builder()
-                    .model("ep-20250108103825-d5dt5")
-                    .input(inputs)
-                    .build();
-
-            EmbeddingResult res = service.createEmbeddings(chatCompletionRequest);
-            System.out.println(res);
-
-
-            // shutdown service after all requests is finished
-            service.shutdownExecutor();
-    }
+//    @Test
+//    public void test() {
+//        ConnectionPool connectionPool = new ConnectionPool(5, 1, TimeUnit.SECONDS);
+//        Dispatcher dispatcher = new Dispatcher();
+//        ArkService service = ArkService.builder()
+//                .dispatcher(dispatcher)
+//                .connectionPool(connectionPool)
+//                .baseUrl("https://ark.cn-beijing.volces.com/api/v3")
+//                .apiKey("54b41b5f-9bdf-43ed-be85-f681126f9b36")
+//                .build();
+//
+//            System.out.println("\n----- embeddings request -----");
+//
+//            List<String> inputs = new ArrayList<>();
+//            inputs.add("The food was delicious and the waiter...");
+//            EmbeddingRequest chatCompletionRequest = EmbeddingRequest.builder()
+//                    .model("ep-20250108103825-d5dt5")
+//                    .input(inputs)
+//                    .build();
+//
+//            EmbeddingResult res = service.createEmbeddings(chatCompletionRequest);
+//            System.out.println(res);
+//
+//
+//            // shutdown service after all requests is finished
+//            service.shutdownExecutor();
+//    }
 }
 
