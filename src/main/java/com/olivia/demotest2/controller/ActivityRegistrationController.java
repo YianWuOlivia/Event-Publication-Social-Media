@@ -18,12 +18,15 @@ public class ActivityRegistrationController {
 
     // 用户报名活动 (User registers for an activity)
     @PostMapping("/register")
-    public ResponseEntity<String> registerActivity(@RequestParam Long userId, @RequestParam Long activityId) {
+    public ResponseEntity<String> registerActivity(@RequestParam Long userId,
+                                                   @RequestParam Long activityId,
+                                                   @RequestParam String phone,
+                                                   @RequestParam String name) {
         // Call the service method and get the result string
-        String result = registrationService.registerActivity(userId, activityId);
+        String result = registrationService.registerActivity(userId, activityId, phone , name);
 
         // Determine response based on the result message
-        if (result.equals("报名成功！")) {
+        if (result.contains("成功")) {
             return ResponseEntity.status(HttpStatus.CREATED).body(result); // Success
         } else {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(result); // Error
@@ -49,5 +52,15 @@ public class ActivityRegistrationController {
     public ResponseEntity<List<ActivityRegistration>> getParticipants(@RequestParam Long activityId) {
         List<ActivityRegistration> participants = registrationService.getParticipants(activityId);
         return ResponseEntity.ok(participants);
+    }
+
+    //查看是否已报名该活动
+    // Endpoint to check if the user is registered for a specific activity
+    @GetMapping("/{activityId}/registered")
+    public ResponseEntity<Boolean> isRegistered(
+            @RequestParam Long userId,
+            @PathVariable Long activityId) {
+        boolean isRegistered = registrationService.registered(userId, activityId);
+        return ResponseEntity.ok(isRegistered);
     }
 }

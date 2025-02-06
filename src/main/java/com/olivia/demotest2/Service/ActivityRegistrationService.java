@@ -19,7 +19,7 @@ public class ActivityRegistrationService {
     private ActivityRepository activityRepository;
 
     // 用户报名活动
-    public String registerActivity(Long userId, Long activityId) {
+    public String registerActivity(Long userId, Long activityId, String phone, String name) {
         Activity activity = activityRepository.findById(activityId)
                 .orElse(null);
         if (activity == null) {
@@ -32,7 +32,7 @@ public class ActivityRegistrationService {
             return "该活动已满员，无法添加报名！";
         }
         // Check if there is already a registration entry for the user and activity
-        Optional<ActivityRegistration> existingRegistration = registrationRepository.findByUserIdAndActivityId(userId, activityId);
+        Optional<ActivityRegistration> existingRegistration = registrationRepository.findByUserIdAndActivityIdAndNameAndPhone(userId, activityId, name, phone);
         if (existingRegistration.isPresent()) {
             ActivityRegistration registration = existingRegistration.get();
             if (registration.getStatus() == 1) {
@@ -46,7 +46,7 @@ public class ActivityRegistrationService {
                 activity.setCurrentParticipants(activity.getCurrentParticipants() + 1);
                 activityRepository.save(activity);
 
-                return "报名成功！"; // Return success message for re-registration
+                return "报名成功！您的订单号为：" + registration.getId() + " 请妥善保管！"; // Return success message for re-registration
             }
         } else {
             // No existing registration; create a new one
@@ -55,12 +55,14 @@ public class ActivityRegistrationService {
             registration.setActivityId(activityId);
             registration.setRegistrationTime(LocalDateTime.now());
             registration.setStatus(1); // Set status to "Registered"
+            registration.setPhone(phone);
+            registration.setName(name);
             registrationRepository.save(registration);
 
             activity.setCurrentParticipants(activity.getCurrentParticipants() + 1);
             activityRepository.save(activity);
 
-            return "报名成功！"; // Return success message for new registration
+            return "报名成功！您的订单号为：" + registration.getId() + " 请妥善保管！"; // Return success message for new registration
         }
     }
 //    public void registerActivity(Long userId, Long activityId) {
@@ -115,9 +117,9 @@ public class ActivityRegistrationService {
 //    }
 
     // 用户取消报名
-    public String cancelRegistration(Long userId, Long activityId) {
+    public String cancelRegistration(Long userId, Long registrationId) {
         // Check if the registration exists
-        Optional<ActivityRegistration> optionalRegistration = registrationRepository.findByUserIdAndActivityId(userId, activityId);
+        Optional<ActivityRegistration> optionalRegistration = registrationRepository.findByUserIdAndId(userId, registrationId);
         if (optionalRegistration.isEmpty()) {
             return "报名记录不存在"; // Error message if no registration is found
         }
@@ -125,14 +127,14 @@ public class ActivityRegistrationService {
         ActivityRegistration registration = optionalRegistration.get();
 
         // Check if the activity exists
-        Optional<Activity> optionalActivity = activityRepository.findById(activityId);
+        Optional<Activity> optionalActivity = activityRepository.findById(registration.getActivityId());
         if (optionalActivity.isEmpty()) {
             return "活动不存在"; // Error message if no activity is found
         }
         Activity activity = optionalActivity.get();
 
         if(activity.getStatus().equals("cancelled_by_creator")){
-            return "该活动已被创建者取消！";
+            return "该活动已被创建者取消！已自动帮您取消报名！";
         }
         if (registration.getStatus() == 1) {
             // Cancel registration
@@ -168,6 +170,18 @@ public class ActivityRegistrationService {
     // 查看报名名单
     public List<ActivityRegistration> getParticipants(Long activityId) {
         return registrationRepository.findByActivityIdAndStatus(activityId, 1);
+    }
+
+    //查看是否已报名该活动
+    public boolean registered(Long userId, Long activityId) {
+        Optional<ActivityRegistration> registrationstatus = registrationRepository.findByUserIdAndActivityId(userId, activityId);
+        if (registrationstatus.isPresent()) {
+            ActivityRegistration registration = registrationstatus.get();
+            if (registration.getStatus() == 1) {
+                return true;
+            }
+        }
+        return false;
     }
 }
 

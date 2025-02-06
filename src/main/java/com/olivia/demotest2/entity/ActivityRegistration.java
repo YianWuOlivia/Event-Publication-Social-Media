@@ -18,6 +18,12 @@ public class ActivityRegistration {
     @Column(name = "activity_id", nullable = false)
     private Long activityId;
 
+    @Column(name = "phone", nullable = false)
+    private String phone;
+
+    @Column(name = "name", nullable = false)
+    private String name;
+
     @Column(name = "registration_time", nullable = false)
     private LocalDateTime registrationTime;
 
@@ -64,6 +70,22 @@ public class ActivityRegistration {
         this.status = status;
     }
 
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
     @Override
     public String toString() {
         return "ActivityRegistration{" +
@@ -72,6 +94,8 @@ public class ActivityRegistration {
                 ", activityId=" + activityId +
                 ", registrationTime=" + registrationTime +
                 ", status=" + status +
+                ", phone='" + phone +
+                ", name='" + name +
                 '}';
     }
 }

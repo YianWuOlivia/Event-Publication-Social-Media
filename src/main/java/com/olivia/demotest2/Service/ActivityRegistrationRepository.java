@@ -13,6 +13,10 @@ public interface ActivityRegistrationRepository extends JpaRepository<ActivityRe
 
     List<ActivityRegistration> findTop3ByActivityIdOrderByRegistrationTimeDesc(Long activityId);
 
+    Optional<ActivityRegistration> findByUserIdAndActivityIdAndNameAndPhone(Long userId, Long activityId, String name, String phone);
+
+    Optional<ActivityRegistration> findByUserIdAndId(Long userId, Long id);
+
     // 查询指定用户和活动的报名记录
     Optional<ActivityRegistration> findByUserIdAndActivityId(Long userId, Long activityId);
 
