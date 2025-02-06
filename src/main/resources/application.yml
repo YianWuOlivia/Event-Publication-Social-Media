@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: demotest2
+
+  data:
+    redis:
+      host: 121.199.19.137
+      port: 6379
+      password: XunYan6@6!6#
+
+  datasource:
+    url: jdbc:mysql://121.199.19.137:3306/XunYan_db
+    username: root
+    password: XunYan6@6!6#
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB
+      max-request-size: 100MB
+
+aliyun:
+  sms:
+    accessKeyId: LTAI5tQSMqTQvYD58Tw9z7UU
+    accessKeySecret: f2HhbfR00LK3aGHZ92YNaHr2OJe5WE
+    signName: 短信签名
+    templateCode: 短信模板CODE
+
+  oss:
+    endpoint: https://oss-cn-hangzhou.aliyuncs.com
+    accessKeyId: LTAI5tQSMqTQvYD58Tw9z7UU
+    accessKeySecret: f2HhbfR00LK3aGHZ92YNaHr2OJe5WE
+    bucketName: postpics
+
+api:
+  key: 26a9d4309544c2c84f9fe38f36437581.EscstRG1IRNlqHn5
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  packages-to-scan: com.olivia.demotest2.controller
+  api-docs:
+    enabled: true
+
+

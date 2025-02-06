@@ -1,0 +1,22 @@
+package com.olivia.demotest2.Service;
+
+import com.olivia.demotest2.entity.ActivityRegistration;
+import com.olivia.demotest2.entity.Conversation;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface ConversationRepository extends JpaRepository<Conversation, Long> {
+
+
+    //根据用户id查找没有被删除的会话
+    List<Conversation> findByUserIdAndDeletedFalseOrderByLastMessageTimeDesc(Long userId);
+
+    //根据用户id和目标id查找会话
+    Conversation findByUserIdAndTargetId(Long userId, Long targetId);
+
+}
+

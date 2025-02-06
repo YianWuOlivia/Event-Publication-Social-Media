@@ -1,0 +1,23 @@
+package com.olivia.demotest2.Service;
+
+import com.olivia.demotest2.entity.Follow;
+import com.olivia.demotest2.entity.User;
+import io.lettuce.core.dynamic.annotation.Param;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface FollowRepository extends JpaRepository<Follow, Long> {
+
+    // Find if a user is already following another user
+    Optional<Follow> findByFollowerAndFollowedUser(User follower, User followedUser);
+
+    @Query("SELECT f.followedUser FROM Follow f " +
+            "WHERE f.follower.id = :userId " +
+            "AND EXISTS (SELECT 1 FROM Follow f2 WHERE f2.follower.id = f.followedUser.id AND f2.followedUser.id = :userId)")
+    List<User> findAllFriendsByUserId(@Param("userId") Long userId);
+}

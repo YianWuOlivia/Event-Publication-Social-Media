@@ -1,0 +1,295 @@
+package com.olivia.demotest2.Service;
+
+import com.olivia.demotest2.util.AliOSSUtils;
+import com.olivia.demotest2.dto.ActivityDetailsDTO;
+import com.olivia.demotest2.entity.Activity;
+import com.olivia.demotest2.entity.ActivityRegistration;
+import com.olivia.demotest2.entity.User;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+@Service
+public class ActivityService {
+
+    @Autowired
+    private ActivityRepository activityRepository;
+
+    @Autowired
+    private AliOSSUtils aliOSSUtils;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private ActivityRegistrationRepository activityRegistrationRepository;
+
+    @Autowired
+    private UserBehaviorService userBehaviorService;
+
+    @Autowired
+    private UserBehaviorLogRepository userBehaviorLogRepository;
+
+    // 发布新活动
+    public Activity createActivity(Activity activity, List<MultipartFile> files) throws IOException {
+        activity.setCreatedTime(LocalDateTime.now());
+        activity.setUpdatedTime(LocalDateTime.now());
+        if (files != null && !files.isEmpty()) {
+            List<String> imageUrls = new ArrayList<>();
+            for (int i = 0; i < Math.min(files.size(), 9); i++) {
+                String url = aliOSSUtils.upload(files.get(i));
+                imageUrls.add(url);
+            }
+            activity.setImages(imageUrls);  // Set the list of image URLs
+        }
+        return activityRepository.save(activity);
+    }
+
+    // 修改活动
+    public Activity updateActivity(Long id, Activity updatedActivity, List<MultipartFile> files) throws IOException {
+        Activity activity = activityRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("活动不存在"));
+        activity.setTitle(updatedActivity.getTitle());
+        activity.setDescription(updatedActivity.getDescription());
+        activity.setStartTime(updatedActivity.getStartTime());
+        activity.setEndTime(updatedActivity.getEndTime());
+        activity.setLocation(updatedActivity.getLocation());
+        activity.setMaxParticipants(updatedActivity.getMaxParticipants());
+        activity.setUpdatedTime(LocalDateTime.now());
+        if (files != null && !files.isEmpty()) {
+            List<String> imageUrls = new ArrayList<>();
+            for (int i = 0; i < Math.min(files.size(), 9); i++) {
+                String url = aliOSSUtils.upload(files.get(i));
+                imageUrls.add(url);
+            }
+            activity.setImages(imageUrls);  // Update the image list
+        }
+        return activityRepository.save(activity);
+    }
+
+    // 删除活动
+    // 删除活动 (Delete an activity)
+    @Transactional
+    public String deleteActivity(Long activityId, Long userId) {
+        // Check if the activity exists
+        Optional<Activity> optionalActivity = activityRepository.findById(activityId);
+        if (optionalActivity.isEmpty()) {
+            return "活动不存在"; // Error message if activity is not found
+        }
+
+        Activity activity = optionalActivity.get();
+
+        // Check if the user is the creator of the activity
+        if (!activity.getCreatorId().equals(userId)) {
+            return "您无权取消此活动"; // Error message if user is not the creator
+        }
+
+        // Mark the activity as cancelled by the creator
+        activity.setStatus("cancelled_by_creator");
+        activityRepository.save(activity);
+
+        // Notify registered users or perform other related actions
+        handleActivityCancellationForRegistrations(activityId);
+
+        return "活动已成功取消"; // Success message
+    }
+
+    // Get all activities that I created
+    public List<Activity> getActivitiesByCreator(Long userId) {
+        return activityRepository.findAllByCreatorId(userId);
+    }
+
+    //Method to search activities based on various optional filters
+    public List<Activity> getActivities(String keyword, String category, LocalDateTime startTime, LocalDateTime endTime) {
+        // Ensure that at least one filter is provided
+        if (keyword == null && category == null && startTime == null && endTime == null) {
+            throw new IllegalArgumentException("At least one filter must be provided.");
+        }
+
+        // Call the repository method that builds the query based on the provided filters
+        return activityRepository.getActivities(keyword, category, startTime, endTime);
+    }
+
+//    public List<Activity> getActivities(String keyword, String category, LocalDateTime startTime, Integer free, Integer available) {
+//        // Ensure that at least one filter is provided
+//        if (keyword == null && category == null && startTime == null && ) {
+//            throw new IllegalArgumentException("At least one filter must be provided.");
+//        }
+//
+//        // Call the repository method that builds the query based on the provided filters
+//        return activityRepository.getActivities(keyword, category, startTime, endTime);
+//    }
+
+    // 查询活动详情
+    public ActivityDetailsDTO getActivityDetails(Long id) {
+        Activity activity = activityRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("活动不存在"));
+
+        User creator = userRepository.findById(activity.getCreatorId())
+                .orElseThrow(() -> new RuntimeException("活动的创建者不存在"));
+
+        int remainingspot = activity.getMaxParticipants() - activity.getCurrentParticipants();
+
+        // Fetch the 3 most recent users who registered for the activity
+        List<User> recentRegistrants = activityRegistrationRepository.findTop3ByActivityIdOrderByRegistrationTimeDesc(id)
+                .stream()
+                .map(registration -> userRepository.findById(registration.getUserId())
+                        .orElseThrow(() -> new RuntimeException("注册用户不存在")))
+                .collect(Collectors.toList());
+
+        return new ActivityDetailsDTO(activity, creator, remainingspot, recentRegistrants);
+    }
+
+    // Method to collect an activity
+    public String collectActivity(Long userId, Long activityId) {
+        // Find the activity by its ID
+        Optional<Activity> optionalActivity = activityRepository.findById(activityId);
+
+        // Check if the activity exists
+        if (optionalActivity.isPresent()) {
+            Activity activity = optionalActivity.get();
+            if (activity.getStatus().equals("cancelled_by_creator")) {
+                return "此活动已被创建者取消！";
+            }else {
+                userBehaviorService.logUserInteraction(userId, activityId, "collect", "Activity");
+                // Increment the collects field
+                activity.setCollects(activity.getCollects() + 1);
+                // Save the updated post back to the database
+                activityRepository.save(activity);
+                return "活动收藏成功！";
+            }
+        } else {
+            return "此活动不存在！";
+        }
+    }
+
+    //Method to cancel a collect
+    public String undoCollectActivity(Long userId, Long activityId) {
+        // Find the activity by its ID
+        Optional<Activity> optionalActivity = activityRepository.findById(activityId);
+
+        // Check if the activity exists
+        if (optionalActivity.isPresent()) {
+            Activity activity = optionalActivity.get();
+            if (activity.getStatus().equals("cancelled_by_creator")) {
+                return "此活动已被创建者取消!";
+            } else {
+                // Attempt to delete the original collect log entry
+                boolean deleted = userBehaviorService.deleteUserInteraction(userId, activityId, "collect", "Activity");
+
+                if (!deleted) {
+                    return "您尚未收藏此活动，无法取消收藏！";
+                }
+
+                // Check if the collects field is greater than 0 to avoid negative values
+                if (activity.getCollects() > 0) {
+                    // Decrement the collects field
+                    activity.setCollects(activity.getCollects() - 1);
+                    // Save the updated activity back to the database
+                    activityRepository.save(activity);
+                    return "活动取消收藏成功！";
+                } else {
+                    return "此活动当前没有收藏！";
+                }
+            }
+        } else {
+            return "此活动不存在！";
+        }
+    }
+
+    // Method to get all activities collected by a user
+    public List<Long> getAllCollectedActivities(Long userId) {
+        // Fetch the list of activity IDs
+        List<Long> collectedActivityIds = userBehaviorLogRepository.findByUserIdAndInteractionTypeAndContentType(userId, "collect", "Activity");
+        return collectedActivityIds;
+    }
+
+    public Activity getActivityById(Long id) {
+        return activityRepository.findById(id).orElseThrow(() -> new RuntimeException("Post not found"));
+    }
+    public void incrementViews(Long activityId) {
+        Activity activity = getActivityById(activityId);
+        activity.setViews(activity.getViews() + 1);
+        activityRepository.save(activity);
+    }
+
+    public void incrementLikes(Long activityId) {
+        Activity activity = getActivityById(activityId);
+        activity.setViews(activity.getLikes() + 1);
+        activityRepository.save(activity);
+    }
+
+//    public List<Activity> filterEvents(String bigCategory, String category, String city, LocalDate startDate, LocalDate endDate,
+//                                    Boolean isFree, Boolean isFull, Double latitude, Double longitude, Double distance) {
+//        LocalDateTime startDateTime = (startDate != null) ? startDate.atStartOfDay() : null;
+//        LocalDateTime endDateTime = (endDate != null) ? endDate.atTime(LocalTime.MAX) : null;
+//        if (category == null || category.isEmpty() || category.equals("全部")) {
+//            return activityRepository.filterActivityByBigCategory(bigCategory, city, startDateTime, endDateTime, isFree, isFull, latitude, longitude, distance);
+//        } else {
+//            return activityRepository.filterEvents(category, city, startDateTime, endDateTime, isFree, isFull, latitude, longitude, distance);
+//        }
+//    }
+
+    public List<ActivityDetailsDTO> filterEvents(String bigCategory, String category, String city, LocalDate startDate, LocalDate endDate,
+                                       Boolean isFree, Boolean isFull, Boolean distance, Double latitude, Double longitude) {
+        LocalDateTime startDateTime = (startDate != null) ? startDate.atStartOfDay() : null;
+        LocalDateTime endDateTime = (endDate != null) ? endDate.atTime(LocalTime.MAX) : null;
+        if (category == null || category.isEmpty() || category.equals("全部")) {
+            List<ActivityDetailsDTO> activities = activityRepository.filterActivityByBigCategory(bigCategory, city, startDateTime, endDateTime, isFree, isFull, distance, latitude, longitude);
+            for (ActivityDetailsDTO activity : activities) {
+                User creator = userRepository.findById(activity.getActivity().getCreatorId())
+                        .orElseThrow(() -> new RuntimeException("活动的创建者不存在"));
+                // Fetch the 3 most recent users who registered for the activity
+                List<User> recentRegistrants = activityRegistrationRepository.findTop3ByActivityIdOrderByRegistrationTimeDesc(activity.getActivity().getId())
+                        .stream()
+                        .map(registration -> userRepository.findById(registration.getUserId())
+                                .orElseThrow(() -> new RuntimeException("注册用户不存在")))
+                        .collect(Collectors.toList());
+                activity.setCreator(creator);
+                activity.setRecentRegistrants(recentRegistrants);
+            }
+            return activities;
+        } else {
+            List<ActivityDetailsDTO> activities = activityRepository.filterEvents(category, city, startDateTime, endDateTime, isFree, isFull, distance, latitude, longitude);
+            for (ActivityDetailsDTO activity : activities) {
+                User creator = userRepository.findById(activity.getActivity().getCreatorId())
+                        .orElseThrow(() -> new RuntimeException("活动的创建者不存在"));
+                // Fetch the 3 most recent users who registered for the activity
+                List<User> recentRegistrants = activityRegistrationRepository.findTop3ByActivityIdOrderByRegistrationTimeDesc(activity.getActivity().getId())
+                        .stream()
+                        .map(registration -> userRepository.findById(registration.getUserId())
+                                .orElseThrow(() -> new RuntimeException("注册用户不存在")))
+                        .collect(Collectors.toList());
+                activity.setCreator(creator);
+                activity.setRecentRegistrants(recentRegistrants);
+            }
+            return activities;
+        }
+    }
+
+    private void handleActivityCancellationForRegistrations(Long activityId) {
+        List<ActivityRegistration> registrations = activityRegistrationRepository.findByActivityIdAndStatus(activityId, 1);
+
+        for (ActivityRegistration registration : registrations) {// Only update active registrations
+            registration.setStatus(2); // Status 2: "Cancelled by creator"
+            activityRegistrationRepository.save(registration);
+        }
+
+        // Delete all associated "collect," "like," and "view" entries in UserBehaviorLog for "Activity"
+        List<String> interactionTypes = List.of("collect", "like", "view");
+        for (String interactionType : interactionTypes) {
+            userBehaviorLogRepository.deleteByContentIdAndInteractionTypeAndContentType(activityId, interactionType, "Activity");
+        }
+    }
+}
+
