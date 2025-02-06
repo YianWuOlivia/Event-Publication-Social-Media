@@ -120,6 +120,21 @@ public class ActivityController {
         }
     }
 
+    // Endpoint to get all posts collected by a user 获取所有我收藏的活动
+    @GetMapping("/interacted")
+    public ResponseEntity<List<ActivityDetailsDTO>> getInteractedActivities(@RequestParam Long userId, @RequestParam String type) {
+        List<Long> collectedActivities = activityService.getInteractedActivities(userId, type);
+        if (collectedActivities.isEmpty()) {
+            return ResponseEntity.noContent().build(); // If no posts are collected
+        }else{
+            List<ActivityDetailsDTO> activities = new ArrayList<>();
+            for (Long id : collectedActivities) {
+                activities.add(activityService.getActivityDetails(id));
+            }
+            return ResponseEntity.ok(activities);
+        }
+    }
+
     //点赞活动
     @PostMapping("/{id}/like")
     public ResponseEntity<String> likeActivity(@PathVariable Long id, @RequestParam Long userId) {

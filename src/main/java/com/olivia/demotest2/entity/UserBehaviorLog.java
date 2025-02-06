@@ -21,7 +21,7 @@ public class UserBehaviorLog {
     private String contentType;
 
     @Column(name = "interaction_type")
-    private String interactionType; //like or view or comment or collect
+    private String interactionType; //like or view or comment or collect or register or cancel_registration
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;

@@ -214,6 +214,13 @@ public class ActivityService {
         return collectedActivityIds;
     }
 
+    // Method to get all activities collected by a user
+    public List<Long> getInteractedActivities(Long userId, String type) {
+        // Fetch the list of activity IDs
+        List<Long> collectedActivityIds = userBehaviorLogRepository.findByUserIdAndInteractionTypeAndContentType(userId, type, "Activity");
+        return collectedActivityIds;
+    }
+
     public Activity getActivityById(Long id) {
         return activityRepository.findById(id).orElseThrow(() -> new RuntimeException("Post not found"));
     }

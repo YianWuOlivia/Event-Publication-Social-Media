@@ -38,6 +38,7 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
     // Query to calculate heat by including the comment count for each post
     @Query("SELECT p FROM Activity p " +
             "WHERE p.location LIKE %:city% " +  // Modify to check if location contains city
+            "AND p.status = 'active' " +
             "GROUP BY p.id " +
             "ORDER BY (p.likes * 2 + p.currentParticipants * 3 + p.views) DESC")
     Page<Activity> findTop100ActivitiesByCityOrderByHeat(@Param("city") String city, Pageable pageable);

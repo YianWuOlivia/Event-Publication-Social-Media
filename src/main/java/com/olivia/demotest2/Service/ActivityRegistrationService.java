@@ -2,6 +2,7 @@ package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.entity.Activity;
 import com.olivia.demotest2.entity.ActivityRegistration;
+import com.olivia.demotest2.entity.UserBehaviorLog;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -17,6 +18,12 @@ public class ActivityRegistrationService {
 
     @Autowired
     private ActivityRepository activityRepository;
+
+    @Autowired
+    private UserBehaviorService userBehaviorService;
+
+    @Autowired
+    private UserBehaviorLogRepository userBehaviorLogRepository;
 
     // 用户报名活动
     public String registerActivity(Long userId, Long activityId, String phone, String name) {
@@ -46,6 +53,8 @@ public class ActivityRegistrationService {
                 activity.setCurrentParticipants(activity.getCurrentParticipants() + 1);
                 activityRepository.save(activity);
 
+                userBehaviorService.logUserInteraction(userId, activityId, "register", "Activity");
+
                 return "报名成功！您的订单号为：" + registration.getId() + " 请妥善保管！"; // Return success message for re-registration
             }
         } else {
@@ -61,6 +70,8 @@ public class ActivityRegistrationService {
 
             activity.setCurrentParticipants(activity.getCurrentParticipants() + 1);
             activityRepository.save(activity);
+
+            userBehaviorService.logUserInteraction(userId, activityId, "register", "Activity");
 
             return "报名成功！您的订单号为：" + registration.getId() + " 请妥善保管！"; // Return success message for new registration
         }
@@ -145,7 +156,21 @@ public class ActivityRegistrationService {
             activity.setCurrentParticipants(activity.getCurrentParticipants() - 1);
             activityRepository.save(activity);
 
-            return "报名取消成功！"; // Success message
+            // Find the interaction log by userId, contentId, and interactionType
+            Optional<UserBehaviorLog> logEntry = userBehaviorLogRepository.findByUserIdAndContentIdAndInteractionTypeAndContentType(userId, activity.getId(), "register", "Activity");
+
+            if (logEntry.isPresent()) {
+                // If the log exists, modify it
+                UserBehaviorLog userBehaviorLog = logEntry.get();
+                userBehaviorLog.setInteractionType("cancel_registration");
+                userBehaviorLogRepository.save(userBehaviorLog);
+                return "报名取消成功！"; // Success message
+            } else {
+                // Log entry does not exist
+                return "用户互动记录中未查找到报名记录！";
+            }
+
+
         } else {
             return "此活动报名已被取消！"; // Error message for already canceled
         }
