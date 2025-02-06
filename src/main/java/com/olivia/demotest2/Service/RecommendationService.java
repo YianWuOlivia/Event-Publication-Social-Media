@@ -105,43 +105,40 @@ private PostRepository postRepository; // Changed to PostRepository to fetch pos
         // Step 1: Get contentIds that the user has interacted with
         List<Long> userContentIds = userBehaviorLogRepository.findDistinctContentIdsByUserIdAndContentType(userId, "Activity");
 
-        // If no content is found for the user, return an empty list
-        if (userContentIds.isEmpty()) {
-            return Collections.emptyList();
+        List<Activity> recommendedActivities = new ArrayList<>();
+
+        if (!userContentIds.isEmpty()) {
+            // Step 2: Find other users who have interacted with the same activities
+            List<Long> similarUsers = userBehaviorLogRepository.findSimilarUsersByContentIds(userContentIds, userId, "Activity");
+
+            // Step 3: Find activities that similar users interacted with, excluding the ones the current user has already interacted with
+            List<Long> recommendedActivityIds = userBehaviorLogRepository.findRecommendedActivitiesForUsers(similarUsers, userContentIds, "Activity");
+
+            if (!recommendedActivityIds.isEmpty()) {
+                // Fetch activity details from recommended activity ids
+                recommendedActivities = activityRepository.findAllById(recommendedActivityIds);
+
+                // Randomize the recommended activities
+                Collections.shuffle(recommendedActivities);
+            }
         }
 
-        // Step 2: Find other users who have interacted with the same activities
-        List<Long> similarUsers = userBehaviorLogRepository.findSimilarUsersByContentIds(userContentIds, userId, "Activity");
-
-        // Step 3: Find activities that similar users interacted with, excluding the ones the current user has already interacted with
-        List<Long> recommendedActivityIds = userBehaviorLogRepository.findRecommendedActivitiesForUsers(similarUsers, userContentIds, "Activity");
-
-        // Step 4: Randomly select 4 recommendations from the remaining activities
-        if (recommendedActivityIds.isEmpty()) {
-            return Collections.emptyList();
-        }
-
-        // Fetch activity details from recommended activity ids
-        List<Activity> recommendedActivities = activityRepository.findAllById(recommendedActivityIds);
-
-        // Randomize the recommended activities
-        Collections.shuffle(recommendedActivities);
-
-        // Step 5: If fewer than 4 activities are recommended, fill the gap with random activities from the database
+        // Step 4: If fewer than 4 activities are recommended, fill the gap with random activities from the database
         int recommendationSize = recommendedActivities.size();
         if (recommendationSize < 4) {
-            // Combine exclusion lists
+            // Combine exclusion lists (user interacted + already recommended activities)
             Set<Long> exclusionSet = new HashSet<>(userContentIds);
-            exclusionSet.addAll(recommendedActivityIds);
+            recommendedActivities.forEach(activity -> exclusionSet.add(activity.getId()));
 
-            // Fetch additional random activities, excluding already recommended and user-interacted content
+            // Fetch additional random activities, excluding already considered content
             List<Activity> additionalActivities = activityRepository.findRandomActivitiesExcluding(
                     new ArrayList<>(exclusionSet), PageRequest.of(0, 4 - recommendationSize)
             );
+
             recommendedActivities.addAll(additionalActivities);
         }
 
-        // Return the top 4 recommendations
+        // Ensure exactly 4 activities are returned (limit the list if necessary)
         return recommendedActivities.stream().limit(4).collect(Collectors.toList());
     }
     //get post collaborative recommendations
