@@ -14,7 +14,7 @@ public class Post {
     @GeneratedValue(strategy = GenerationType.IDENTITY) // Auto-increment ID
     private Long id;
 
-    @Column (name = "ActivityId", nullable = true)
+    @Column (nullable = true)
     private Long ActivityId;
 
     @Column(name = "title", nullable = false)
