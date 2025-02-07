@@ -1,5 +1,7 @@
 package com.olivia.demotest2.Service;
 
+import com.olivia.demotest2.Exception.CommentNotFoundException;
+import com.olivia.demotest2.Exception.UnauthorizedAccessException;
 import com.olivia.demotest2.entity.Tag;
 import com.olivia.demotest2.util.AliOSSUtils;
 import com.olivia.demotest2.entity.Video;
@@ -24,7 +26,7 @@ public class UploadService {
     @Autowired
     private AliOSSUtils aliOSSUtils;
 
-    public Video uploadVideo(MultipartFile file, String filename, String description, Long userId, List<String> tagNames) throws IOException {
+    public Video uploadVideo(MultipartFile file, String filename, String description, Long userId, List<String> tagNames, Long ActivityId) throws IOException {
         // Upload video to AliOSS and get the URL
         String url = aliOSSUtils.upload(file);
 
@@ -49,9 +51,64 @@ public class UploadService {
         video.setUserId(userId);
         video.setTags(tags);
         video.setLikeCount(0);  // Default value
+        if (ActivityId != null) {
+            video.setActivityId(ActivityId);
+        }
         video.setUploadDate(LocalDateTime.now());  // Automatically set current time
 
         // Save to repository
         return videoRepository.save(video);
     }
+
+    public Video editVideo(Long videoId, Long userId, String filename, String description, List<String> tagNames, Long activityId) {
+        // Find the video by ID
+        Video video = videoRepository.findById(videoId)
+                .orElseThrow(() -> new CommentNotFoundException("Video not found with ID: " + videoId));
+
+        // Ensure the user is authorized to edit the video
+        if (!video.getUserId().equals(userId)) {
+            throw new UnauthorizedAccessException("User is not authorized to edit this video.");
+        }
+
+        // Update fields if provided
+        if (filename != null && !filename.isEmpty()) {
+            video.setFilename(filename);
+        }
+        if (description != null && !description.isEmpty()) {
+            video.setDescription(description);
+        }
+        if (tagNames != null) {
+            Set<Tag> tags = new HashSet<>();
+            for (String tagName : tagNames) {
+                Tag tag = tagRepository.findByName(tagName).orElseGet(() -> {
+                    Tag newTag = new Tag(tagName);
+                    return tagRepository.save(newTag);
+                });
+                tags.add(tag);
+            }
+            video.setTags(tags);
+        }
+        if (activityId != null) {
+            video.setActivityId(activityId);
+        }
+
+        // Save the updated video
+        return videoRepository.save(video);
+    }
+
+    public void deleteVideo(Long videoId, Long userId) {
+        // Find the video by ID
+        Video video = videoRepository.findById(videoId)
+                .orElseThrow(() -> new CommentNotFoundException("Video not found with ID: " + videoId));
+
+        // Ensure the user is authorized to delete the video
+        if (!video.getUserId().equals(userId)) {
+            throw new UnauthorizedAccessException("User is not authorized to delete this video.");
+        }
+
+        // Delete the video from the repository
+        videoRepository.delete(video);
+    }
+
+
 }

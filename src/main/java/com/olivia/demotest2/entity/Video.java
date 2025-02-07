@@ -26,6 +26,9 @@ public class Video {
     @Column(nullable = false)
     private Long userId;
 
+    @Column(nullable = true)
+    private Long ActivityId;
+
 
     @Column(nullable = true, updatable = false)
     private LocalDateTime uploadDate = LocalDateTime.now();
@@ -117,6 +120,14 @@ public class Video {
         this.tags = tags;
     }
 
+    public Long getActivityId() {
+        return ActivityId;
+    }
+
+    public void setActivityId(Long activityId) {
+        ActivityId = activityId;
+    }
+
     @Override
     public String toString() {
         return "Video{" +
@@ -129,6 +140,7 @@ public class Video {
                 ", likeCount=" + likeCount +
                 ", viewCount=" + viewCount +
                 ", tags=" + tags +
+                ", ActivityId=" + ActivityId +
                 '}';
     }
 }
