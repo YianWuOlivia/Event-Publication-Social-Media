@@ -55,9 +55,10 @@ public class PostController {
     @PostMapping
     public ResponseEntity<Post> createPost(
             @RequestPart(value = "post", required = true) Post post,
-            @RequestPart(value = "files", required = false) List<MultipartFile> files) throws IOException {
+            @RequestPart(value = "files", required = false) List<MultipartFile> files,
+            @RequestParam(value = "ActivityId", required = false) Long ActivityId) throws IOException {
 
-        return ResponseEntity.ok(postService.createPost(post, files));
+        return ResponseEntity.ok(postService.createPost(post, files, ActivityId));
     }
 
     @GetMapping
@@ -82,9 +83,10 @@ public class PostController {
     public ResponseEntity<Post> updatePost(
             @PathVariable Long id,
             @RequestPart(value = "updatedPost", required = true) Post updatedPost,
-            @RequestPart(value = "files", required = false) List<MultipartFile> files) throws IOException {
+            @RequestPart(value = "files", required = false) List<MultipartFile> files,
+            @RequestParam(value = "ActivityId", required = false) Long ActivityId) throws IOException {
 
-        return ResponseEntity.ok(postService.updatePost(id, updatedPost, files));
+        return ResponseEntity.ok(postService.updatePost(id, updatedPost, files, ActivityId));
     }
 
     @DeleteMapping("/{id}")

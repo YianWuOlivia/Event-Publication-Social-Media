@@ -14,6 +14,9 @@ public class Post {
     @GeneratedValue(strategy = GenerationType.IDENTITY) // Auto-increment ID
     private Long id;
 
+    @Column (name = "ActivityId", nullable = true)
+    private Long ActivityId;
+
     @Column(name = "title", nullable = false)
     private String title;
 
@@ -105,7 +108,16 @@ public class Post {
     public void setCollects(Integer collects) {
         this.collects = collects;
     }
-//    public String getImages() {
+
+    public Long getActivityId() {
+        return ActivityId;
+    }
+
+    public void setActivityId(Long activityId) {
+        ActivityId = activityId;
+    }
+
+    //    public String getImages() {
 //        return images;
 //    }
 //
@@ -185,6 +197,16 @@ public class Post {
                 ", updatedAt=" + updatedAt +
                 ", address='" + address + '\'' +
                 ", eventDate=" + eventDate +
+                ", activityId=" + ActivityId +
                 '}';
+    }
+
+    public Post() {
+    }
+
+    public Post(String title, String content, Long userId) {
+        this.title = title;
+        this.content = content;
+        this.userId = userId;
     }
 }

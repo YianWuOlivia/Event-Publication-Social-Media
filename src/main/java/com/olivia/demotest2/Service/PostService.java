@@ -44,9 +44,12 @@ public class PostService {
 //        }
 //        return postRepository.save(post);
 //    }
-public Post createPost(Post post, List<MultipartFile> files) throws IOException {
+public Post createPost(Post post, List<MultipartFile> files, Long ActivityId) throws IOException {
     post.setCreatedAt(LocalDateTime.now());
     post.setUpdatedAt(LocalDateTime.now());
+    if (ActivityId != null) {
+        post.setActivityId(ActivityId);
+    }
 
     if (files != null && !files.isEmpty()) {
         List<String> imageUrls = new ArrayList<>();
@@ -83,7 +86,7 @@ public Post createPost(Post post, List<MultipartFile> files) throws IOException 
 //        return postRepository.save(post);
 //    }
 
-    public Post updatePost(Long id, Post updatedPost, List<MultipartFile> files) throws IOException {
+    public Post updatePost(Long id, Post updatedPost, List<MultipartFile> files, Long ActivityId) throws IOException {
         Post post = postRepository.findById(id).orElseThrow(() -> new RuntimeException("Post not found"));
 
         post.setTitle(updatedPost.getTitle());
@@ -92,6 +95,7 @@ public Post createPost(Post post, List<MultipartFile> files) throws IOException 
         post.setAddress(updatedPost.getAddress());
         post.setEventDate(updatedPost.getEventDate());
         post.setUpdatedAt(LocalDateTime.now());
+        post.setActivityId(ActivityId);
 
         if (files != null && !files.isEmpty()) {
             List<String> imageUrls = new ArrayList<>();
