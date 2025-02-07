@@ -2,6 +2,13 @@ package com.olivia.demotest2.controller;
 
 import com.olivia.demotest2.entity.ActivityRegistration;
 import com.olivia.demotest2.Service.ActivityRegistrationService;
+import com.olivia.demotest2.entity.Conversation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,10 +25,28 @@ public class ActivityRegistrationController {
 
     // 用户报名活动 (User registers for an activity)
     @PostMapping("/register")
-    public ResponseEntity<String> registerActivity(@RequestParam Long userId,
-                                                   @RequestParam Long activityId,
-                                                   @RequestParam String phone,
-                                                   @RequestParam String name) {
+    @Operation(summary = "用户报名活动")
+    @ApiResponses(value = {
+            @ApiResponse(
+            responseCode = "201",
+            description = "报名成功",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = String.class, example = "报名成功！您的订单号为：123456 请妥善保管！")
+            )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "报名失败，输入数据有误或活动已满",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = String.class)
+                    )
+            )})
+    public ResponseEntity<String> registerActivity(@RequestParam @Parameter(description = "用户ID", example = "12345", required = true) Long userId,
+                                                   @RequestParam @Parameter(description = "活动ID", example = "67890", required = true) Long activityId,
+                                                   @RequestParam @Parameter(description = "用户手机号", example = "13800138000", required = true) String phone,
+                                                   @RequestParam @Parameter(description = "用户姓名", example = "张三", required = true) String name) {
         // Call the service method and get the result string
         String result = registrationService.registerActivity(userId, activityId, phone , name);
 
@@ -57,9 +82,13 @@ public class ActivityRegistrationController {
     //查看是否已报名该活动
     // Endpoint to check if the user is registered for a specific activity
     @GetMapping("/{activityId}/registered")
+    @Operation(summary = "查看是否已报名该活动")
+    @ApiResponse(responseCode = "200", description = "成功返回是否已报名", content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(type = "boolean", example = "true")))
     public ResponseEntity<Boolean> isRegistered(
-            @RequestParam Long userId,
-            @PathVariable Long activityId) {
+            @RequestParam @Parameter(description = "用户Id", required = true) Long userId,
+            @PathVariable @Parameter(description = "活动Id", required = true) Long activityId) {
         boolean isRegistered = registrationService.registered(userId, activityId);
         return ResponseEntity.ok(isRegistered);
     }

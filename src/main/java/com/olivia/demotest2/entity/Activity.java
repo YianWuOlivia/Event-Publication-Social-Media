@@ -1,5 +1,6 @@
 package com.olivia.demotest2.entity;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 
 import javax.validation.constraints.Max;
@@ -9,61 +10,80 @@ import java.util.List;
 
 @Entity
 @Table(name = "activities")
+@Schema(description = "活动实体类")
 public class Activity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Schema(description = "活动的唯一标识符,主键自增", example = "1")
     private Long id;
 
     @Column(nullable = false)
+    @Schema(description = "活动标题", example = "瑜伽课程")
     private String title;
 
     @Column(nullable = false, columnDefinition = "TEXT")
+    @Schema(description = "活动的详细描述", example = "一场适合所有级别的放松瑜伽课程。")
     private String description;
 
     @Column(nullable = false)
+    @Schema(description = "活动类别 （注意：必须是最小的三级分类！）", example = "瑜伽普拉提")
     private String category;
 
     @Column(nullable = false)
+    @Schema(description = "活动开始时间", example = "2025-02-10T08:00:00")
     private LocalDateTime startTime;
 
     @Column(nullable = false)
+    @Schema(description = "活动结束时间", example = "2025-02-10T10:00:00")
     private LocalDateTime endTime;
 
     @Column(nullable = false)
+    @Schema(description = "活动地点", example = "纽约中央公园")
     private String location;
 
     @Column(nullable = false)
+    @Schema(description = "活动创建者的用户ID", example = "2")
     private Long creatorId;
 
     @Column
+    @Schema(description = "活动创建的时间戳，会自动生成", example = "2025-02-01T12:00:00")
     private LocalDateTime createdTime;
 
     @Column
+    @Schema(description = "活动最后更新的时间戳，会自动生成", example = "2025-02-05T15:00:00")
     private LocalDateTime updatedTime;
 
     @Column(nullable = false)
+    @Schema(description = "活动的最大参与人数", example = "50")
     private Integer maxParticipants;
 
     @Column
+    @Schema(description = "当前已报名的参与人数", example = "10")
     private Integer currentParticipants;
 
     @Column(name = "views", nullable = false)
+    @Schema(description = "活动的浏览次数，default=0", example = "100")
     private Integer views = 0;  // Default value
 
     @Column(name = "likes", nullable = false)
+    @Schema(description = "活动的点赞数量", example = "25")
     private Integer likes = 0;  // Default value
 
     @Column(name = "collects")
+    @Schema(description = "活动的收藏数量", example = "5")
     private Integer collects = 0;
 
     @Column(name = "longitude")
+    @Schema(description = "活动地点的经度", example = "-73.935242")
     private Double longitude;
 
     @Column(name = "latitude")
+    @Schema(description = "活动地点的纬度", example = "40.730610")
     private Double latitude;
 
     @Column(name = "status")
+    @Schema(description = "活动状态", example = "active", allowableValues = {"active", "cancelled_by_creator", "completed"})
     private String status; // E.g., "active", "cancelled_by_creator"
 
 //    @PrePersist
