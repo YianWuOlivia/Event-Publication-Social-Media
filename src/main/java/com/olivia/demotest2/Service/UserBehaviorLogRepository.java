@@ -2,6 +2,7 @@ package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.entity.UserBehaviorLog;
 import io.lettuce.core.dynamic.annotation.Param;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -38,6 +39,8 @@ public interface UserBehaviorLogRepository extends JpaRepository<UserBehaviorLog
     // Query to find recommended activities for similar users that the current user hasn't interacted with
     @Query("SELECT DISTINCT u.contentId FROM UserBehaviorLog u WHERE u.userId IN :userIds AND u.contentId NOT IN :userContentIds AND u.contentType = 'Activity'")
     List<Long> findRecommendedActivitiesForUsers(@Param("userIds") List<Long> userIds, @Param("userContentIds") List<Long> userContentIds, @Param("contentType") String contentType);
+
+    List<UserBehaviorLog> findByUserIdAndInteractionTypeAndContentType(@Param("userId") Long userId, @Param("interactionType") String interactionType, @Param("contentType") String contentType, Pageable pageable);
 //    @Query("SELECT DISTINCT ubl.contentId FROM UserBehaviorLog ubl " +
 //            "WHERE ubl.userId IN (SELECT ubl2.userId FROM UserBehaviorLog ubl2 WHERE ubl2.contentId IN :contentIds) " +
 //            "AND ubl.contentId NOT IN :contentIds AND ubl.contentType = :contentType")

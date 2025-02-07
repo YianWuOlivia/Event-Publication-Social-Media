@@ -30,9 +30,9 @@ public class ChatMessage {
     @Schema(description = "消息内容", example = "你好，我是小明。")
     private String content;
 
-    @Column(name = "conversation_id", nullable = false)
-    @Schema(description = "会话ID", example = "1")
-    private Long conversationId;
+//    @Column(name = "conversation_id", nullable = false)
+//    @Schema(description = "发起者会话ID", example = "1")
+//    private Long conversationId;
 
     @Column(name = "is_recalled")
     @Schema(description = "消息是否被撤回", example = "false")

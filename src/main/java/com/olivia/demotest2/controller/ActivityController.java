@@ -1,10 +1,22 @@
 package com.olivia.demotest2.controller;
 
+import com.olivia.demotest2.common.BaseContext;
 import com.olivia.demotest2.entity.Activity;
 import com.olivia.demotest2.dto.ActivityDetailsDTO;
 import com.olivia.demotest2.Service.ActivityService;
 import com.olivia.demotest2.Service.UserBehaviorService;
+import com.olivia.demotest2.entity.Post;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.persistence.TableGenerator;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +30,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/activities")
+@Tag(name = "Activity Controller", description = "活动相关接口")
 public class ActivityController {
 
     @Autowired
@@ -60,7 +73,7 @@ public class ActivityController {
     //查询所有我创建的活动
     @GetMapping("/created-by/{userId}")
     public ResponseEntity<List<Activity>> getActivitiesByCreator(@PathVariable Long userId) {
-        List<Activity> activities = activityService.getActivitiesByCreator(userId);
+        List<Activity> activities = activityService.getActivitiesByCreator(userId,Pageable.unpaged()).getContent();
 
         if (activities.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NO_CONTENT).body(activities); // No activities found
@@ -176,4 +189,42 @@ public class ActivityController {
         List<ActivityDetailsDTO> events = activityService.filterEvents(bigCategory, category, city, startDate, endDate, isFree, isFull, distance, latitude, longitude);
         return ResponseEntity.ok(events);
     }
+
+    //根据用户id查询当前用户发布的活动
+    @GetMapping("/createdby/{userId}")
+    @Operation(summary = "根据用户id查询当前用户发布的活动")
+    @ApiResponse(
+            responseCode = "200",
+            description = "获取成功",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = Page.class)
+            )
+    )
+    public ResponseEntity<Page<Activity>> getActivitiesByCreator1(@RequestParam(required = true) @Parameter(description = "页码") Integer page,
+                                                                 @Parameter(description = "每页数量") @RequestParam(required = true) int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Long currentId = BaseContext.getCurrentId();
+        Page<Activity> activities = activityService.getActivitiesByCreator(currentId,pageable);
+        return ResponseEntity.ok(activities);
+    }
+
+    @Operation(summary = "分页获取当前用户收藏的活动")
+    @GetMapping("/collected")
+    @ApiResponse(
+            responseCode = "200",
+            description = "获取成功",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = Page.class)
+            )
+    )
+    public ResponseEntity<Page<Activity>> getCollectedActivities(
+            @RequestParam(defaultValue = "0") @Parameter(description = "页码") int page,
+            @RequestParam(defaultValue = "10") @Parameter(description = "每页数量") int size) {
+        Long userId = BaseContext.getCurrentId();
+        Pageable pageable = PageRequest.of(page, size);
+        return activityService.getCollectedActivities(userId,pageable);
+    }
+
 }

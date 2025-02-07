@@ -1,7 +1,10 @@
 package com.olivia.demotest2.controller;
 
 import com.olivia.demotest2.Service.UserService;
+import com.olivia.demotest2.entity.Activity;
 import com.olivia.demotest2.entity.User;
+import io.swagger.v3.oas.annotations.Parameter;
+import org.hibernate.query.Page;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -68,6 +71,7 @@ public class UserController {
 
         return ResponseEntity.ok(user);
     }
+
 
 
 }

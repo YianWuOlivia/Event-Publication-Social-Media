@@ -196,6 +196,19 @@ public Post createPost(Post post, List<MultipartFile> files) throws IOException 
                         .orElseThrow(() -> new RuntimeException("Post not found for ID: " + postId)))
                 .collect(Collectors.toList());
     }
+
+    //分页查询当前用户发布的帖子
+    public Page<Post> getPostsByUserId(Long userId,Pageable pageable) {
+        return postRepository.findByUserId(userId, pageable);
+    }
+
+    public List<Post> getAllCollectedPost(Long currentId, Pageable pageable) {
+        return userBehaviorLogRepository.findByUserIdAndInteractionTypeAndContentType(currentId, "collect", "Post", pageable)
+                .stream()
+                .map(log -> postRepository.findById(log.getContentId()).orElse(null))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+    }
 }
 
 

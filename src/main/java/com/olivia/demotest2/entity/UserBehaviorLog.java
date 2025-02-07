@@ -1,32 +1,44 @@
 package com.olivia.demotest2.entity;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.persistence.*;
+import lombok.Data;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "user_behavior_log")
+@Schema(description = "用户行为日志实体类")
+@Data
 public class UserBehaviorLog {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Schema(description = "日志唯一标识", example = "1")
     private Long id;
 
     @Column(name = "user_id")
+    @Schema(description = "用户唯一标识", example = "1")
     private Long userId;
 
     @Column(name = "content_id")
+    @Schema(description = "内容唯一标识", example = "1")
     private Long contentId;
 
     @Column(name = "content_type") //Post for posts and Activity for activities and Video for videos
+    @Schema(description = "内容类型（Post, Activity, Video）", example = "Post")
     private String contentType;
 
     @Column(name = "interaction_type")
+    @Schema(description = "交互类型（like, view, comment, collect, register, cancel_registration）", example = "like")
     private String interactionType; //like or view or comment or collect or register or cancel_registration
 
     @Column(name = "created_at")
+    @Schema(description = "创建时间", example = "2023-07-05T12:34:56")
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
+    @Schema(description = "更新时间", example = "2023-07-05T12:34:56")
     private LocalDateTime updatedAt = LocalDateTime.now();
 
     // Set createdAt before persisting the entity
@@ -37,72 +49,4 @@ public class UserBehaviorLog {
         }
     }
 
-    public String getContentType() {
-        return contentType;
-    }
-
-    public void setContentType(String contentType) {
-        this.contentType = contentType;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public Long getUserId() {
-        return userId;
-    }
-
-    public void setUserId(Long userId) {
-        this.userId = userId;
-    }
-
-    public Long getContentId() {
-        return contentId;
-    }
-
-    public void setContentId(Long contentId) {
-        this.contentId = contentId;
-    }
-
-    public String getInteractionType() {
-        return interactionType;
-    }
-
-    public void setInteractionType(String interactionType) {
-        this.interactionType = interactionType;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    @Override
-    public String toString() {
-        return "UserBehaviorLog{" +
-                "id=" + id +
-                ", userId=" + userId +
-                ", contentId=" + contentId +
-                ", contentType='" + contentType + '\'' +
-                ", interactionType='" + interactionType + '\'' +
-                ", createdAt=" + createdAt +
-                ", updatedAt=" + updatedAt +
-                '}';
-    }
 }

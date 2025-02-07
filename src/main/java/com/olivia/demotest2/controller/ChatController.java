@@ -56,7 +56,7 @@ public class ChatController {
     @ApiResponse(responseCode = "200", description = "成功返回创建的会话",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = Conversation.class)))
-    public Result<Conversation> createConversation(@RequestParam Long userId, @RequestParam Long contactId) {
+    public Result<Conversation> createConversation(@RequestParam @Parameter(description = "当前用户id") Long userId, @RequestParam @Parameter(description = "对方用户id")Long contactId) {
         Conversation conversation = conversationService.createConversation(userId, contactId);
         return Result.success(conversation);
     }
@@ -71,7 +71,7 @@ public class ChatController {
     @ApiResponse(responseCode = "200", description = "成功返回聊天记录",
             content = @Content(mediaType = "application/json",
                     array = @ArraySchema(schema = @Schema(implementation = ChatMessageDTO.class))))
-    public Result<List<ChatMessage>> getChatHistory(@RequestParam Long userId, @RequestParam Long contactId) {
+    public Result<List<ChatMessage>> getChatHistory(@RequestParam @Parameter(description = "用户ID") Long userId, @RequestParam @Parameter(description = "对方用户ID") Long contactId) {
         List<ChatMessage> history = chatService.getChatHistory(userId, contactId);
         return Result.success(history);
     }

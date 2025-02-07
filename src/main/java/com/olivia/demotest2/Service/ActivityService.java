@@ -1,11 +1,16 @@
 package com.olivia.demotest2.Service;
 
+import com.olivia.demotest2.entity.UserBehaviorLog;
 import com.olivia.demotest2.util.AliOSSUtils;
 import com.olivia.demotest2.dto.ActivityDetailsDTO;
 import com.olivia.demotest2.entity.Activity;
 import com.olivia.demotest2.entity.ActivityRegistration;
 import com.olivia.demotest2.entity.User;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -16,6 +21,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -105,8 +111,8 @@ public class ActivityService {
     }
 
     // Get all activities that I created
-    public List<Activity> getActivitiesByCreator(Long userId) {
-        return activityRepository.findAllByCreatorId(userId);
+    public Page<Activity> getActivitiesByCreator(Long userId, Pageable pageable) {
+        return activityRepository.findAllByCreatorId(userId,pageable);
     }
 
     //Method to search activities based on various optional filters
@@ -297,6 +303,14 @@ public class ActivityService {
         for (String interactionType : interactionTypes) {
             userBehaviorLogRepository.deleteByContentIdAndInteractionTypeAndContentType(activityId, interactionType, "Activity");
         }
+    }
+
+    public ResponseEntity<Page<Activity>> getCollectedActivities(Long userId, Pageable pageable) {
+        List<UserBehaviorLog> type = userBehaviorLogRepository.findByUserIdAndInteractionTypeAndContentType(userId, "collect", "Activity", pageable);
+        return ResponseEntity.ok(new PageImpl<>(type.stream()
+                .map(log -> activityRepository.findById(log.getContentId()).orElse(null))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList()), pageable, type.size()));
     }
 }
 

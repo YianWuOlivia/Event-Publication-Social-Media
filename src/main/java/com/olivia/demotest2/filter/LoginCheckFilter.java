@@ -1,5 +1,6 @@
 package com.olivia.demotest2.filter;
 
+import com.olivia.demotest2.common.BaseContext;
 import com.olivia.demotest2.util.JwtTokenProvider;
 import jakarta.servlet.*;
 import jakarta.servlet.annotation.WebFilter;
@@ -45,7 +46,7 @@ public class LoginCheckFilter implements Filter {
             res.getWriter().write("JWT token is missing or invalid!");
             return;
         }
-
+        BaseContext.setCurrentId(jwtTokenProvider.getUserIdFromToken(jwt));
         log.info("token is valid, 放行！");
         chain.doFilter(request,response);
     }

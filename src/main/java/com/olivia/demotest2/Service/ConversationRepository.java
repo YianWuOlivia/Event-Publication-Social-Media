@@ -13,10 +13,11 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
 
 
     //根据用户id查找没有被删除的会话
-    List<Conversation> findByUserIdAndDeletedFalseOrderByLastMessageTimeDesc(Long userId);
+    List<Conversation> findByUserIdAndDeletedFalseOrderByLastMessageTimestampDesc(Long userId);
 
     //根据用户id和目标id查找会话
     Conversation findByUserIdAndTargetId(Long userId, Long targetId);
 
+    List<Conversation> findByTargetId(Long userId);
 }
 

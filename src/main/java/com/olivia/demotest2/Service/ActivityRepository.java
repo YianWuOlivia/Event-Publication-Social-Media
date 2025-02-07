@@ -15,7 +15,7 @@ import java.util.List;
 @Repository
 public interface ActivityRepository extends JpaRepository<Activity, Long> {
     @Query("SELECT a FROM Activity a WHERE a.creatorId = :userId")
-    List<Activity> findAllByCreatorId(@Param("userId") Long userId);
+    Page<Activity> findAllByCreatorId(@Param("userId") Long userId, Pageable pageable);
 
     // Custom query method to search activities based on optional filters
 //    @Query("SELECT a FROM Activity a WHERE " +

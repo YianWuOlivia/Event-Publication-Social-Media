@@ -6,6 +6,7 @@ import com.olivia.demotest2.entity.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,7 +24,7 @@ public class ConversationService {
         if (userId == null) {
             throw new BaseException("用户id不能为空");
         }
-        return conversationRepository.findByUserIdAndDeletedFalseOrderByLastMessageTimeDesc(userId);
+        return conversationRepository.findByUserIdAndDeletedFalseOrderByLastMessageTimestampDesc(userId);
     }
 
     public Conversation getConversationById(Long conversationId) {
@@ -40,6 +41,10 @@ public class ConversationService {
         if (!userById.isPresent()) {
             throw new BaseException("用户不存在");
         }
+        Conversation byUserIdAndTargetId = conversationRepository.findByUserIdAndTargetId(userId, contactId);
+        if(byUserIdAndTargetId != null){
+            return byUserIdAndTargetId;
+        }
         Conversation conversation = new Conversation();
         conversation.setUserId(userId);
         conversation.setTargetId(contactId);
@@ -47,7 +52,7 @@ public class ConversationService {
         conversation.setTargetAvatar(userById.get().getAvatarUrl());
         conversation.setType("PRIVATE");
         conversation.setLastMessage("");
-        conversation.setLastMessageTime(null);
+        conversation.setLastMessageTimestamp(null);
         conversation.setUnreadCount(0);
         conversation.setDeleted(false);
         return conversationRepository.save(conversation);
@@ -55,6 +60,26 @@ public class ConversationService {
 
     //根据userId和targetId查询会话
     public Conversation findByUserIdAndTargetId(Long userId, Long targetId) {
-        return conversationRepository.findByUserIdAndTargetId(userId, targetId);
+        // 查询会话，如果不存在则创建新的会话
+        Conversation conversation = conversationRepository.findByUserIdAndTargetId(userId, targetId);
+
+        if (conversation == null) {
+            // 会话不存在，创建一个新的会话
+            User user = userService.getUserById(userId).orElseThrow(() -> new BaseException("用户不存在"));
+            User targetUser = userService.getUserById(targetId).orElseThrow(() -> new BaseException("目标用户不存在"));
+            conversation = new Conversation();
+            conversation.setUserId(userId);
+            conversation.setTargetId(targetId);
+            conversation.setUnreadCount(0);
+            conversation.setTargetAvatar(targetUser.getAvatarUrl());
+            conversation.setTargetName(targetUser.getNickname());
+            conversation.setType("PRIVATE");
+
+            // 保存到数据库
+            conversation = conversationRepository.save(conversation);
+        }
+
+        return conversation;
     }
+
 }

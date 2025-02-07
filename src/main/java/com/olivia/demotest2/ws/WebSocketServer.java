@@ -1,8 +1,11 @@
 package com.olivia.demotest2.ws;
 
+
 import com.alibaba.fastjson.JSONObject;
 import com.olivia.demotest2.Service.ChatService;
 import com.olivia.demotest2.Service.ConversationService;
+import com.olivia.demotest2.common.BaseContext;
+import com.olivia.demotest2.config.GetHttpSessionConfig;
 import com.olivia.demotest2.entity.ChatMessage;
 import com.olivia.demotest2.entity.Conversation;
 import jakarta.servlet.http.HttpSession;
@@ -50,11 +53,12 @@ public class WebSocketServer {
     @OnOpen
     public void onOpen(Session session, EndpointConfig config) {
         this.session = session;
-        this.httpSession = (HttpSession) config.getUserProperties().get(HttpSession.class.getName());
+        //this.httpSession = (HttpSession) config.getUserProperties().get(HttpSession.class.getName());
         this.lastHeartbeatTime = System.currentTimeMillis();
 
         // 从 HTTP 会话中获取用户 ID
-        this.userId = (Long) this.httpSession.getAttribute("userId");
+        //this.userId = (Long) this.httpSession.getAttribute("userId");
+        this.userId= BaseContext.getCurrentId();
         if (userId == null) {
             log.error("用户未登录，无法建立 WebSocket 连接");
             return;
@@ -157,6 +161,22 @@ public class WebSocketServer {
         //推送被撤回的消息
         pushChatMessageToUser(chatMessage, chatMessage.getSender());
         pushChatMessageToUser(chatMessage, chatMessage.getReceiver());
+
+        //检查一下撤回的消息是不是最新消息
+        Conversation conversation1 = conversationService.findByUserIdAndTargetId(chatMessage.getSender(), chatMessage.getReceiver());
+        if(conversation1.getLastMessage().equals(chatMessage.getContent())){
+            String content = chatService.getChatHistory(chatMessage.getSender(), chatMessage.getReceiver()).get(0).getContent();
+            conversation1.setLastMessage(content);
+            //两个用户的会话都要更新
+            conversationService.saveConversation(conversation1);
+            Conversation conversation2 = conversationService.findByUserIdAndTargetId(chatMessage.getReceiver(), chatMessage.getSender());
+            conversation2.setLastMessage(content);
+            conversationService.saveConversation(conversation2);
+
+            //推送会话给双方用户
+            pushConversationToUser(chatMessage.getSender(), conversation1);
+            pushConversationToUser(chatMessage.getReceiver(), conversation2);
+        }
     }
 
     private void pushChatMessageToUser(ChatMessage chatMessage, Long userId) {
@@ -172,6 +192,20 @@ public class WebSocketServer {
     private void handleDeleteMessage(JSONObject jsonObject) {
         long messageId = Long.parseLong(jsonObject.getString("message"));
         chatService.deleteMessage(messageId, userId);
+
+        //检查一下删除的消息是不是最新消息
+        ChatMessage chatMessage = chatService.getMessageById(messageId);
+        Conversation conversation;
+        if(chatMessage.getSender().equals(userId)){
+            conversation = conversationService.findByUserIdAndTargetId(userId, chatMessage.getReceiver());
+        }else{
+            conversation = conversationService.findByUserIdAndTargetId(chatMessage.getReceiver(), userId);
+        }
+        if(conversation.getLastMessage().equals(chatMessage.getContent())){
+            String content = chatService.getChatHistory(chatMessage.getSender(), chatMessage.getReceiver()).get(0).getContent();
+        }
+        conversationService.saveConversation(conversation);
+        pushConversationToUser(userId, conversation);
     }
 
     /**
@@ -179,20 +213,19 @@ public class WebSocketServer {
      */
     private void updateAndPushConversation(ChatMessage chatMessage) {
         //修改当前用户的会话
-        Conversation currentConversation = conversationService.getConversationById(chatMessage.getConversationId());
+        Long receiverId = chatMessage.getReceiver();
+        Conversation currentConversation = conversationService.findByUserIdAndTargetId(userId, receiverId);
         if (currentConversation == null) return;
         currentConversation.setLastMessage(chatMessage.getContent());
-        currentConversation.setLastMessageTime(chatMessage.getCreatedAt());
+        currentConversation.setLastMessageTimestamp(System.currentTimeMillis());
         conversationService.saveConversation(currentConversation);
 
         //修改接收者的会话
-        Long receiverId = chatMessage.getReceiver();
         Conversation conversation = conversationService.findByUserIdAndTargetId(receiverId, userId);
-        if (conversation == null) return;
 
         // 更新会话
         conversation.setLastMessage(chatMessage.getContent());
-        conversation.setLastMessageTime(chatMessage.getCreatedAt());
+        currentConversation.setLastMessageTimestamp(System.currentTimeMillis());
         conversation.setUnreadCount(conversation.getUnreadCount() + 1);
         conversationService.saveConversation(conversation);
 
@@ -262,8 +295,8 @@ public class WebSocketServer {
      */
     private void sendObject(Object object) {
         try {
-            this.session.getBasicRemote().sendObject(object);
-        } catch (IOException | EncodeException e) {
+            this.session.getBasicRemote().sendText(object.toString());
+        } catch (IOException e ) {
             log.error("发送消息失败：{}", e.getMessage());
         }
     }

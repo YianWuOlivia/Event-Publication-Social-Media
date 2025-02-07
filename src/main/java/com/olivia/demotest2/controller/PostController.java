@@ -1,10 +1,19 @@
 package com.olivia.demotest2.controller;
 
+import com.olivia.demotest2.common.BaseContext;
 import com.olivia.demotest2.entity.Post;
 import com.olivia.demotest2.dto.PostWithUserDTO;
 import com.olivia.demotest2.Service.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +25,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/posts")
+@Tag(name = "PostController", description = "帖子相关接口")
 public class PostController {
 
     @Autowired
@@ -139,6 +149,44 @@ public class PostController {
             return ResponseEntity.noContent().build(); // If no posts are collected
         }
         return ResponseEntity.ok(collectedPosts);
+    }
+
+    //根据用户id获取当前用户发布的帖子
+    @Operation(summary = "根据用户id获取当前用户发布的帖子")
+    @GetMapping("/user/{userId}/posts")
+    @ApiResponse(
+            responseCode = "200",
+            description = "获取成功",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = Page.class)
+            )
+    )
+    public ResponseEntity<Page<Post>> getPostsByUserId(@RequestParam(required = true) @Parameter(description = "页码") Integer page,
+                                                       @Parameter(description = "每页数量") @RequestParam(required = true) int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Long currentId = BaseContext.getCurrentId();
+        Page<Post> posts = postService.getPostsByUserId(currentId,pageable);
+        return ResponseEntity.ok(posts);
+    }
+
+    //获取当前用户收藏的帖子
+    @Operation(summary = "获取当前用户收藏的帖子")
+    @GetMapping("/user/{userId}/collections")
+    @ApiResponse(
+            responseCode = "200",
+            description = "获取成功",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = Page.class)
+            )
+    )
+    public ResponseEntity<Page<Post>> getCollectionsByUserId(@RequestParam(required = true) @Parameter(description = "页码") Integer page,
+                                                       @Parameter(description = "每页数量") @RequestParam(required = true) int size) {
+        Long currentId = BaseContext.getCurrentId();
+        Pageable pageable = PageRequest.of(page, size);
+        List<Post> posts = postService.getAllCollectedPost(currentId,pageable);
+        return ResponseEntity.ok(new PageImpl<>(posts, pageable, posts.size()));
     }
 }
 
