@@ -8,9 +8,11 @@ import com.olivia.demotest2.Service.UserBehaviorService;
 import com.olivia.demotest2.entity.Post;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.persistence.TableGenerator;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -133,13 +135,30 @@ public class ActivityController {
         }
     }
 
-    // Endpoint to get all posts collected by a user 获取所有我收藏的活动
+    // Endpoint to get all posts interacted by a user 获取所有我的活动
     @GetMapping("/interacted")
-    public ResponseEntity<List<ActivityDetailsDTO>> getInteractedActivities(@RequestParam Long userId, @RequestParam String type) {
+    @Operation(summary = "Get Interacted Activities", description = "Fetch a list of activity details for activities interacted with by a user, based on the specified type.")
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Successfully retrieved list of interacted activities",
+                    content = @Content(mediaType = "application/json",
+                            array = @ArraySchema(schema = @Schema(implementation = ActivityDetailsDTO.class)))
+            ),
+            @ApiResponse(responseCode = "204", description = "No activities found", content = @Content),
+            @ApiResponse(responseCode = "400", description = "Invalid input parameters", content = @Content),
+            @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
+    })
+    public ResponseEntity<List<ActivityDetailsDTO>> getInteractedActivities(
+            @RequestParam @Parameter(description = "ID of the user whose interactions are being retrieved",
+                    example = "123")Long userId,
+            @RequestParam
+            @Parameter(description = "Type of interaction. Allowed values are: all, collect, register, cancel_registration",
+                    example = "collect") String type) {
         List<Long> collectedActivities = activityService.getInteractedActivities(userId, type);
         if (collectedActivities.isEmpty()) {
             return ResponseEntity.noContent().build(); // If no posts are collected
-        }else{
+        } else {
             List<ActivityDetailsDTO> activities = new ArrayList<>();
             for (Long id : collectedActivities) {
                 activities.add(activityService.getActivityDetails(id));
@@ -147,6 +166,19 @@ public class ActivityController {
             return ResponseEntity.ok(activities);
         }
     }
+//    @GetMapping("/interacted")
+//    public ResponseEntity<List<ActivityDetailsDTO>> getInteractedActivities(@RequestParam Long userId, @RequestParam String type) {
+//        List<Long> collectedActivities = activityService.getInteractedActivities(userId, type);
+//        if (collectedActivities.isEmpty()) {
+//            return ResponseEntity.noContent().build(); // If no posts are collected
+//        }else{
+//            List<ActivityDetailsDTO> activities = new ArrayList<>();
+//            for (Long id : collectedActivities) {
+//                activities.add(activityService.getActivityDetails(id));
+//            }
+//            return ResponseEntity.ok(activities);
+//        }
+//    }
 
     //点赞活动
     @PostMapping("/{id}/like")

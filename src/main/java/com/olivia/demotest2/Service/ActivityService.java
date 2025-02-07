@@ -220,11 +220,15 @@ public class ActivityService {
         return collectedActivityIds;
     }
 
-    // Method to get all activities collected by a user
+    // Method to get all activities interacted by a user
     public List<Long> getInteractedActivities(Long userId, String type) {
         // Fetch the list of activity IDs
-        List<Long> collectedActivityIds = userBehaviorLogRepository.findByUserIdAndInteractionTypeAndContentType(userId, type, "Activity");
-        return collectedActivityIds;
+        if (type.equals("all")) {
+            List<Long> interactedActivityIds = userBehaviorLogRepository.findDistinctContentIdsByUserIdAndContentType(userId, "Activity");
+            return interactedActivityIds;
+        }
+        List<Long> ActivityIds = userBehaviorLogRepository.findByUserIdAndInteractionTypeAndContentType(userId, type, "Activity");
+        return ActivityIds;
     }
 
     public Activity getActivityById(Long id) {
