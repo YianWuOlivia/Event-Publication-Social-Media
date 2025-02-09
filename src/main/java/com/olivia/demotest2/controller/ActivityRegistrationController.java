@@ -60,9 +60,9 @@ public class ActivityRegistrationController {
 
     // 用户取消报名 (User cancels registration)
     @PostMapping("/cancel")
-    public ResponseEntity<String> cancelRegistration(@RequestParam Long userId, @RequestParam Long activityId) {
+    public ResponseEntity<String> cancelRegistration(@RequestParam Long userId, @RequestParam Long registrationId) {
         // Call the service method and get the result message
-        String result = registrationService.cancelRegistration(userId, activityId);
+        String result = registrationService.cancelRegistration(userId, registrationId);
 
         // Determine response based on the result message
         if (result.equals("报名取消成功！")) {
