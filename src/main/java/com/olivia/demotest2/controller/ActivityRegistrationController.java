@@ -60,7 +60,24 @@ public class ActivityRegistrationController {
 
     // 用户取消报名 (User cancels registration)
     @PostMapping("/cancel")
-    public ResponseEntity<String> cancelRegistration(@RequestParam Long userId, @RequestParam Long registrationId) {
+    @Operation(
+            summary = "Cancel Registration",
+            description = "Cancels a user's registration for a specific activity."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Registration cancellation was successful",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = String.class))
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Bad request: Cancellation failed due to invalid input or other issues",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = String.class))
+            )
+    })
+    public ResponseEntity<String> cancelRegistration(@RequestParam @Parameter(description = "ID of the user requesting the cancellation", example = "2") Long userId,
+                                                     @RequestParam @Parameter(description = "ID of the REGISTRATION to be cancelled （注意是订单ID， 不是activityID）", example = "67890") Long registrationId) {
         // Call the service method and get the result message
         String result = registrationService.cancelRegistration(userId, registrationId);
 
