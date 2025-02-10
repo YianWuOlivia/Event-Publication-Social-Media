@@ -1,14 +1,20 @@
 package com.olivia.demotest2.Service;
 
+import com.olivia.demotest2.dto.PostWithUserDTO;
 import com.olivia.demotest2.entity.Activity;
 import com.olivia.demotest2.entity.Post;
 import com.olivia.demotest2.entity.User;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class SearchService {
@@ -25,18 +31,19 @@ public class SearchService {
     /**
      * 根据搜索词查询活动、用户和圈子
      */
-    public Map<String, Object> search(String query) {
+    public Map<String, Object> search(String query, int page, int size) {
         Map<String, Object> searchResults = new HashMap<>();
+        Pageable pageable = PageRequest.of(page, size);
 
         // 搜索活动
-        List<Activity> activities = activityRepository.findByTitleContaining(query);
+        Page<Activity> activities = activityRepository.findByTitleContaining(query, pageable);
         searchResults.put("activities", activities);
 
         // 搜索用户
-        List<User> users = userRepository.findByNicknameContaining(query);
-        searchResults.put("users", users);
+        Page<User> Users = userRepository.findByNicknameContaining(query, pageable);
+        searchResults.put("users", Users);
 
-        List<Post> posts = postRepository.findByTitleContaining(query);
+        Page<PostWithUserDTO> posts = postRepository.findByTitleContaining(query, pageable);
         searchResults.put("posts", posts);
 
         // 搜索圈子

@@ -5,6 +5,12 @@ import com.olivia.demotest2.Service.HotSearchService;
 import com.olivia.demotest2.Service.SearchRecService;
 import com.olivia.demotest2.Service.SearchService;
 import com.olivia.demotest2.Service.UserSearchHistoryService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -33,7 +39,31 @@ public class SearchController {
      * 搜索接口
      */
     @PostMapping
-    public ResponseEntity<Map<String, Object>> search(@RequestParam Long userId, @RequestParam String keyword) {
+    @Operation(
+            summary = "Search for content",
+            description = "Allows users to search for content using a keyword, paginated by page and size. The user's search history is saved, and hot search counts are updated."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Search completed successfully, returning the search results as a paginated response.",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = Map.class))
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Bad request: Invalid parameters or input.",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Internal server error: An unexpected error occurred during the search.",
+                    content = @Content
+            )
+    })
+    public ResponseEntity<Map<String, Object>> search(@RequestParam @Parameter(description = "ID of the user performing the search", example = "2") Long userId,
+                                                      @RequestParam @Parameter(description = "Keyword to search for", example = "Java") String keyword,
+                                                      @RequestParam @Parameter(description = "Page number for pagination", example = "0") Integer page,
+                                                      @RequestParam @Parameter(description = "Page size for pagination", example = "10") Integer size) {
         // 保存到用户搜索历史
         userSearchHistoryService.saveUserSearchHistory(userId, keyword);
 
@@ -41,7 +71,7 @@ public class SearchController {
         hotSearchService.incrementSearchCount(keyword);
 
         // 调用服务方法进行搜索
-        Map<String, Object> searchResults = searchService.search(keyword);
+        Map<String, Object> searchResults = searchService.search(keyword, page, size);
         return ResponseEntity.ok(searchResults);
     }
 

@@ -1,5 +1,6 @@
 package com.olivia.demotest2.Service;
 
+import com.olivia.demotest2.dto.PostWithUserDTO;
 import com.olivia.demotest2.entity.Post;
 import io.lettuce.core.dynamic.annotation.Param;
 import org.springframework.data.domain.Page;
@@ -27,7 +28,11 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @Query("SELECT p FROM Post p ORDER BY p.createdAt DESC")
     List<Post> findTop100MostRecentPosts(Pageable pageable);
 
-    List<Post> findByTitleContaining(String title);  // 根据用户名模糊查询
+//    @Query("SELECT p FROM Post p WHERE p.title LIKE %:title% ORDER BY p.likes DESC")
+    @Query("SELECT new com.olivia.demotest2.dto.PostWithUserDTO(p, u) " +
+        "FROM Post p JOIN User u ON p.userId = u.id " +
+        "WHERE p.title LIKE %:title%")
+    Page<PostWithUserDTO> findByTitleContaining(String title, Pageable pageable);  // 根据用户名模糊查询
 
     Optional<Post> findById(Long id);
 }

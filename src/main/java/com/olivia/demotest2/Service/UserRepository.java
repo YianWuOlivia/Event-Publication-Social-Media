@@ -8,6 +8,8 @@ package com.olivia.demotest2.Service;
 //    User findByPhoneNumber(String phoneNumber);
 //}
 import com.olivia.demotest2.entity.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -17,7 +19,7 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByPhoneNumber(String phoneNumber);
-    List<User> findByNicknameContaining(String username);  // 根据用户名模糊查询
+    Page<User> findByNicknameContaining(String username, Pageable pageable);  // 根据用户名模糊查询
     Optional<User> findByNickname(String nickname);
 }
 

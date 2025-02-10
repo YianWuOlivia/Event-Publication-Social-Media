@@ -50,7 +50,8 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
 
     List<Activity> findByEndTimeBefore(LocalDateTime endTime);
 
-    List<Activity> findByTitleContaining(String title);  // 根据标题模糊查询
+    @Query("SELECT a FROM Activity a WHERE a.title LIKE %:title% ORDER BY a.likes DESC")
+    Page<Activity> findByTitleContaining(String title, Pageable pageable);  // 根据标题模糊查询
 
 //    @Query("SELECT e FROM Activity e WHERE " +
 //            "(:category IS NULL OR e.category = :category) AND " +
