@@ -119,4 +119,32 @@ public class SearchController {
                     .body("Error occurred while deleting search history.");
         }
     }
+
+    @Transactional
+    @Operation(
+            summary = "Delete all search history",
+            description = "Deletes all search history for a specific user based on their user ID."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "All search history deleted successfully.",
+                    content = @Content(mediaType = "application/json")
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Bad request: Invalid user ID or user not found.",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Internal server error: An unexpected error occurred while deleting search history.",
+                    content = @Content
+            )
+    })
+    @DeleteMapping("/delete/all")
+    public ResponseEntity<String> deleteSearchHistory(@RequestParam @Parameter(description = "ID of the user whose search history is to be deleted", example = "2") Long userId) {
+        userSearchHistoryService.deleteAllUserSearchHistory(userId);
+        return ResponseEntity.ok("All search history deleted successfully.");
+    }
 }

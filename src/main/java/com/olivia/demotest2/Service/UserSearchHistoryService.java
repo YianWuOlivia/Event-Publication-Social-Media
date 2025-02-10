@@ -45,7 +45,7 @@ public class UserSearchHistoryService {
     // Get user search history from Redis (or database if not found in Redis)
     public List<String> getUserSearchHistory(Long userId) {
 
-            List<UserSearchHistory> dbHistory = userSearchHistoryRepository.findByUserId(userId);
+            List<UserSearchHistory> dbHistory = userSearchHistoryRepository.findByUserIdOrderByCreatedAtDesc(userId);
 
             // Convert the list of UserSearchHistory to a list of Strings (search terms)
             List<String> searchHistory = dbHistory.stream()
@@ -58,6 +58,10 @@ public class UserSearchHistoryService {
     public void deleteUserSearchHistory(Long userId, String searchTerm) {
         // Delete the UserSearchHistory by userId and searchTerm
         userSearchHistoryRepository.deleteByUserIdAndSearchTerm(userId, searchTerm);
+    }
+
+    public void deleteAllUserSearchHistory(Long userId) {
+        userSearchHistoryRepository.deleteByUserId(userId);
     }
 
 }

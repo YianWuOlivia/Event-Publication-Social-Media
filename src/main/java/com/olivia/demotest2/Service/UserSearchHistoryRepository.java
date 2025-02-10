@@ -9,7 +9,7 @@ import java.util.Optional;
 public interface UserSearchHistoryRepository extends JpaRepository<UserSearchHistory, Long> {
 
     // 获取指定用户的搜索历史
-    List<UserSearchHistory> findByUserId(Long userId);
+    List<UserSearchHistory> findByUserIdOrderByCreatedAtDesc(Long userId);
 
     // 查找某个用户最新的搜索记录
     Optional<UserSearchHistory> findTopByUserIdOrderByCreatedAtDesc(Long userId);
@@ -17,4 +17,6 @@ public interface UserSearchHistoryRepository extends JpaRepository<UserSearchHis
     UserSearchHistory findByUserIdAndSearchTerm(Long userId, String searchTerm);
 
     void deleteByUserIdAndSearchTerm(Long userId, String searchTerm);
+
+    void deleteByUserId(Long userId);
 }
