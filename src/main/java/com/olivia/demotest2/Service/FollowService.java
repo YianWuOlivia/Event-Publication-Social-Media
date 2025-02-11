@@ -2,11 +2,14 @@ package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.entity.Follow;
 import com.olivia.demotest2.entity.User;
+import com.olivia.demotest2.repository.FollowRepository;
+import com.olivia.demotest2.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class FollowService {
@@ -66,5 +69,9 @@ public class FollowService {
 
     public List<User> getFriendsByUserId(Long userId) {
         return followRepository.findAllFriendsByUserId(userId);
+    }
+
+    public Boolean areMutualFriends(Long userId, Long targetId) {
+        return followRepository.areMutualFriends(userId, targetId) ;
     }
 }

@@ -1,6 +1,7 @@
 package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.entity.UserSearchHistory;
+import com.olivia.demotest2.repository.UserSearchHistoryRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;

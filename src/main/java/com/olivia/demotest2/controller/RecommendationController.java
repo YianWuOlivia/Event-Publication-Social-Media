@@ -49,6 +49,11 @@ public class RecommendationController {
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
 
+    /**
+     * 获得推荐帖子
+     * @param city
+     * @return
+     */
     @GetMapping
     public ResponseEntity<List<Post>> getRecommendations(@RequestParam String city) {
         // Fetch the recommendations based on the city name
@@ -56,6 +61,13 @@ public class RecommendationController {
         return ResponseEntity.ok(recommendations);
     }
 
+    /**
+     * 根据城市获得活动推荐
+     * @param city
+     * @param page
+     * @param size
+     * @return
+     */
     @Operation(summary = "Get activity recommendations based on city",
             description = "Fetches activity recommendations for a given city, with pagination. Returns 100 activities (20 on each page) based on user preferences and city location.")
     @ApiResponses(value = {
@@ -94,6 +106,11 @@ public class RecommendationController {
 //        return ResponseEntity.ok(recommendedPosts);
 //    }
 
+    /**
+     * 获得协同推荐活动
+     * @param request
+     * @return
+     */
     @Operation(summary = "Get Collaborative Activity Recommendations",
             description = "This endpoint returns a list of collaborative activity recommendations based on user behavior logs.")
     @ApiResponses(value = {

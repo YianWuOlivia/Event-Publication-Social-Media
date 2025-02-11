@@ -1,4 +1,4 @@
-package com.olivia.demotest2.Service;
+package com.olivia.demotest2.repository;
 
 import com.olivia.demotest2.entity.Activity;
 import com.olivia.demotest2.dto.ActivityDetailsDTO;
@@ -186,4 +186,7 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
 
     @Query("SELECT a FROM Activity a WHERE a.id NOT IN :excludedIds ORDER BY FUNCTION('RAND')")
     List<Activity> findRandomActivitiesExcluding(@Param("excludedIds") List<Long> excludedIds, Pageable pageable);
+
+    List<Activity> findByCreatorId(Long targetId);
+
 }

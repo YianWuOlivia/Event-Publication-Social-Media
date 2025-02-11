@@ -1,6 +1,7 @@
 package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.entity.UserBehaviorLog;
+import com.olivia.demotest2.repository.UserBehaviorLogRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

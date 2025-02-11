@@ -1,12 +1,11 @@
 package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.entity.ChatMessage;
-import com.olivia.demotest2.dto.ChatMessageDTO;
+import com.olivia.demotest2.repository.ChatMessageRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class ChatService {

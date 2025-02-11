@@ -3,6 +3,9 @@ package com.olivia.demotest2.Service;
 import com.olivia.demotest2.entity.Activity;
 import com.olivia.demotest2.entity.HotSearch;
 import com.olivia.demotest2.entity.UserSearchHistory;
+import com.olivia.demotest2.repository.ActivityRepository;
+import com.olivia.demotest2.repository.HotSearchRepository;
+import com.olivia.demotest2.repository.UserSearchHistoryRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

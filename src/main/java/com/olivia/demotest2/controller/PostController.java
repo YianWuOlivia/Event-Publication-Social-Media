@@ -52,6 +52,13 @@ public class PostController {
 //        return ResponseEntity.ok(postService.createPost(post, file));
 //    }
 
+    /**
+     * 创建帖子
+     * @param post
+     * @param files
+     * @return
+     * @throws IOException
+     */
     @PostMapping
     public ResponseEntity<Post> createPost(
             @RequestPart(value = "post", required = true) Post post,
@@ -60,11 +67,21 @@ public class PostController {
         return ResponseEntity.ok(postService.createPost(post, files));
     }
 
+    /**
+     * 获取帖子
+     * @param pageable
+     * @return
+     */
     @GetMapping
     public ResponseEntity<Page<Post>> getPosts(Pageable pageable) {
         return ResponseEntity.ok(postService.getPosts(pageable));
     }
 
+    /**
+     * 获取帖子
+     * @param id
+     * @return
+     */
     @GetMapping("/{id}")
     public ResponseEntity<Post> getPostById(@PathVariable Long id) {
         postService.incrementViews(id); // 增加浏览次数
@@ -78,6 +95,14 @@ public class PostController {
 //        return ResponseEntity.ok(postService.updatePost(id, updatedPost, file));
 //    }
 
+    /**
+     * 更新帖子
+     * @param id
+     * @param updatedPost
+     * @param files
+     * @return
+     * @throws IOException
+     */
     @PutMapping("/{id}")
     public ResponseEntity<Post> updatePost(
             @PathVariable Long id,
@@ -87,6 +112,11 @@ public class PostController {
         return ResponseEntity.ok(postService.updatePost(id, updatedPost, files));
     }
 
+    /**
+     * 删除帖子
+     * @param id
+     * @return
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletePost(@PathVariable Long id) {
         try {
@@ -100,6 +130,10 @@ public class PostController {
     }
 
     // Get the top 100 most recently created posts
+    /**
+     * 获得最新的帖子
+     * @return
+     */
     @GetMapping("/recent")
     public ResponseEntity<List<PostWithUserDTO>> getRecentPosts() {
         List<PostWithUserDTO> recentPosts = postService.getRecentPosts();
@@ -107,6 +141,13 @@ public class PostController {
     }
 
     // Endpoint for when a user likes a post
+
+    /**
+     * 点赞帖子
+     * @param id
+     * @param userId
+     * @return
+     */
     @PostMapping("/{id}/like")
     public ResponseEntity<String> likePost(@PathVariable Long id, @RequestParam Long userId) {
         // Log the "like" interaction
@@ -119,6 +160,13 @@ public class PostController {
     }
 
     // Endpoint for when a user views a post
+
+    /**
+     * 观看帖子
+     * @param id
+     * @param userId
+     * @return
+     */
     @PostMapping("/{id}/view")
     public ResponseEntity<String> viewPost(@PathVariable Long id, @RequestParam Long userId) {
         // Log the "view" interaction
@@ -131,6 +179,13 @@ public class PostController {
     }
 
     // Endpoint to collect a post
+
+    /**
+     * 收藏一篇帖子
+     * @param postId
+     * @param userId
+     * @return
+     */
     @PostMapping("/{postId}/collect")
     public ResponseEntity<String> collectPost(@PathVariable Long postId, @RequestParam Long userId) {
         try {
@@ -151,7 +206,12 @@ public class PostController {
         return ResponseEntity.ok(collectedPosts);
     }
 
-    //根据用户id获取当前用户发布的帖子
+    /**
+     * 根据用户id获取当前用户发布的帖子
+     * @param page
+     * @param size
+     * @return
+     */
     @Operation(summary = "根据用户id获取当前用户发布的帖子")
     @GetMapping("/user/{userId}/posts")
     @ApiResponse(
@@ -170,7 +230,12 @@ public class PostController {
         return ResponseEntity.ok(posts);
     }
 
-    //获取当前用户收藏的帖子
+    /**
+     * 获取当前用户收藏的帖子
+     * @param page
+     * @param size
+     * @return
+     */
     @Operation(summary = "获取当前用户收藏的帖子")
     @GetMapping("/user/{userId}/collections")
     @ApiResponse(

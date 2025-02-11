@@ -2,6 +2,8 @@ package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.entity.Conversation;
 import com.olivia.demotest2.entity.User;
+import com.olivia.demotest2.repository.ConversationRepository;
+import com.olivia.demotest2.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;

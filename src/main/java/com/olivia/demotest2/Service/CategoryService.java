@@ -2,6 +2,8 @@ package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.entity.Activity;
 import com.olivia.demotest2.entity.Category;
+import com.olivia.demotest2.repository.ActivityRepository;
+import com.olivia.demotest2.repository.CategoryRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

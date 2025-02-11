@@ -58,6 +58,24 @@ public class Conversation {
     @Schema(description = "是否删除", example = "false")
     private Boolean deleted = false;
 
+    @Column(name = "relation_type")
+    @Schema(description = "关系类型（FRIEND: 好友, STRANGER: 陌生人）", example = "FRIEND")
+    private String relationType;
+
+    @Column(name = "first_message_sent")
+    @Schema(description = "是否发送过第一条消息（仅对陌生人会话有效）", example = "true")
+    private Boolean firstMessageSent = false;
+
+    @Column(name = "replied")
+    @Schema(description = "对方是否回复", example = "false")
+    private Boolean replied = false;
+
+
+    @Column(name = "is_activity_contact")
+    @Schema(description = "是否是向活动发起者的会话", example = "true")
+    private Boolean isActivityContact = false;
+
+
 //    @Column(name = "created_at", nullable = true, updatable = false)
 //    @Schema(description = "创建时间", example = "2024-02-04T20:00:00")
 //    private LocalDateTime createdAt = LocalDateTime.now();

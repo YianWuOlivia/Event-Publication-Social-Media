@@ -1,4 +1,4 @@
-package com.olivia.demotest2.Service;
+package com.olivia.demotest2.repository;
 
 import com.olivia.demotest2.entity.Follow;
 import com.olivia.demotest2.entity.User;
@@ -20,4 +20,9 @@ public interface FollowRepository extends JpaRepository<Follow, Long> {
             "WHERE f.follower.id = :userId " +
             "AND EXISTS (SELECT 1 FROM Follow f2 WHERE f2.follower.id = f.followedUser.id AND f2.followedUser.id = :userId)")
     List<User> findAllFriendsByUserId(@Param("userId") Long userId);
+
+    @Query("SELECT COUNT(f) > 0 FROM Follow f " +
+            "WHERE f.follower.id = :userId AND f.followedUser.id = :targetId " +
+            "AND EXISTS (SELECT 1 FROM Follow f2 WHERE f2.follower.id = :targetId AND f2.followedUser.id = :userId)")
+    boolean areMutualFriends(@Param("userId") Long userId, @Param("targetId") Long targetId);
 }

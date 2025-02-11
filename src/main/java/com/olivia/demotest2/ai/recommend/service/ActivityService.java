@@ -1,7 +1,7 @@
 //package com.olivia.demotest2.ai.recommend.service;
 //
 //import com.olivia.demotest2.Activity;
-//import com.olivia.demotest2.Service.ActivityRepository;
+//import com.olivia.demotest2.repository.ActivityRepository;
 //import org.springframework.beans.factory.annotation.Autowired;
 //import org.springframework.stereotype.Service;
 //

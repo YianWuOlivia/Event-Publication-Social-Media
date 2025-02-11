@@ -3,6 +3,8 @@ package com.olivia.demotest2.Service;
 import com.olivia.demotest2.Exception.CommentNotFoundException;
 import com.olivia.demotest2.Exception.UnauthorizedAccessException;
 import com.olivia.demotest2.entity.Tag;
+import com.olivia.demotest2.repository.TagRepository;
+import com.olivia.demotest2.repository.VideoRepository;
 import com.olivia.demotest2.util.AliOSSUtils;
 import com.olivia.demotest2.entity.Video;
 import org.springframework.beans.factory.annotation.Autowired;

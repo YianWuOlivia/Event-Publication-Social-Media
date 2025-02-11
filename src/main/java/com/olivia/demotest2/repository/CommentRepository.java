@@ -1,4 +1,4 @@
-package com.olivia.demotest2.Service;
+package com.olivia.demotest2.repository;
 
 import com.olivia.demotest2.entity.Comment;
 import org.springframework.data.domain.Pageable;

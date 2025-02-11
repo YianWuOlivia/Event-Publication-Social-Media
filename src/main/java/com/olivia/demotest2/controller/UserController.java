@@ -20,6 +20,11 @@ public class UserController {
     @Autowired
     private UserService userService;
 
+    /**
+     * 获取用户资料
+     * @param userId
+     * @return
+     */
     @GetMapping("/profile")
     public ResponseEntity<User> getProfile(@RequestParam Long userId) {
         Optional<User> optionalUser = userService.getUserProfile(userId);
@@ -34,6 +39,19 @@ public class UserController {
         }
     }
 
+    /**
+     * 更新用户资料
+     * @param userId
+     * @param nickname
+     * @param avatarUrl
+     * @param gender
+     * @param birthday
+     * @param location
+     * @param school
+     * @param introduction
+     * @param backgroundImage
+     * @return
+     */
     @PostMapping("/profile")
     public ResponseEntity<User> updateProfile(@RequestParam Long userId,
                                               @RequestParam(required = false) String nickname,
@@ -62,7 +80,9 @@ public class UserController {
     }
 
     /**
-     * 获取用户的基本信息（头像、昵称）
+     * 获取用户基本信息
+     * @param id
+     * @return
      */
     @GetMapping("/{id}/basic-info")
     public ResponseEntity<?> getUserBasicInfo(@PathVariable Long id) {

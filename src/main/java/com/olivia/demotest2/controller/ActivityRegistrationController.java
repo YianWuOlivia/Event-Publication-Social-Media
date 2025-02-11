@@ -24,6 +24,17 @@ public class ActivityRegistrationController {
     private ActivityRegistrationService registrationService;
 
     // 用户报名活动 (User registers for an activity)
+
+    /**
+     * 报名活动
+     * @param userId
+     * @param activityId
+     * @param phone
+     * @param name
+     * @return
+     */
+
+    // 用户报名活动 (User registers for an activity)
     @PostMapping("/register")
     @Operation(summary = "用户报名活动")
     @ApiResponses(value = {
@@ -59,6 +70,12 @@ public class ActivityRegistrationController {
     }
 
     // 用户取消报名 (User cancels registration)
+    /**
+     * 取消报名
+     * @param userId
+     * @param activityId
+     * @return
+     */
     @PostMapping("/cancel")
     @Operation(
             summary = "Cancel Registration",
@@ -90,6 +107,11 @@ public class ActivityRegistrationController {
     }
 
     // 查看报名名单 (View the list of participants)
+    /**
+     * 查看报名名单
+     * @param activityId
+     * @return
+     */
     @GetMapping("/participants")
     public ResponseEntity<List<ActivityRegistration>> getParticipants(@RequestParam Long activityId) {
         List<ActivityRegistration> participants = registrationService.getParticipants(activityId);
@@ -98,6 +120,12 @@ public class ActivityRegistrationController {
 
     //查看是否已报名该活动
     // Endpoint to check if the user is registered for a specific activity
+    /**
+     * 查看是否已报名该活动
+     * @param userId
+     * @param activityId
+     * @return
+     */
     @GetMapping("/{activityId}/registered")
     @Operation(summary = "查看是否已报名该活动")
     @ApiResponse(responseCode = "200", description = "成功返回是否已报名", content = @Content(

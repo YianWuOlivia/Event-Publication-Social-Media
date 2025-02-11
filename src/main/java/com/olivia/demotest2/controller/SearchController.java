@@ -35,8 +35,12 @@ public class SearchController {
 
     @Autowired
     private SearchRecService searchRecService;
+
     /**
-     * 搜索接口
+     * 搜索
+     * @param userId
+     * @param keyword
+     * @return
      */
     @PostMapping
     @Operation(
@@ -77,7 +81,8 @@ public class SearchController {
 
 
     /**
-     * 获取热搜榜
+     * 获取热搜列表
+     * @return
      */
     @GetMapping("/hot")
     public ResponseEntity<List<HotSearch>> getHotSearches() {
@@ -87,6 +92,8 @@ public class SearchController {
 
     /**
      * 获取用户的搜索历史
+     * @param userId
+     * @return
      */
     @GetMapping("/history")
     public ResponseEntity<List<String>> getUserSearchHistory(@RequestParam Long userId) {
@@ -97,6 +104,11 @@ public class SearchController {
         return ResponseEntity.ok(history);
     }
 
+    /**
+     * 获取搜索建议
+     * @param userId
+     * @return
+     */
     @GetMapping("/suggest")
     public ResponseEntity<List<String>> suggestSearch(@RequestParam Long userId) {
         List<String> recommendations = searchRecService.getRecommendKeywords(userId);
@@ -104,6 +116,13 @@ public class SearchController {
     }
 
     // Endpoint to delete a user's search history by userId and searchTerm
+
+    /**
+     * 删除用户的搜索历史
+     * @param userId
+     * @param searchTerm
+     * @return
+     */
     @Transactional
     @DeleteMapping("/delete")
     public ResponseEntity<String> deleteUserSearchHistory(

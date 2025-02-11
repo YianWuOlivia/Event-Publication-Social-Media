@@ -1,11 +1,9 @@
 package com.olivia.demotest2.Service;
 
-import com.olivia.demotest2.entity.UserBehaviorLog;
+import com.olivia.demotest2.entity.*;
+import com.olivia.demotest2.repository.*;
 import com.olivia.demotest2.util.AliOSSUtils;
 import com.olivia.demotest2.dto.ActivityDetailsDTO;
-import com.olivia.demotest2.entity.Activity;
-import com.olivia.demotest2.entity.ActivityRegistration;
-import com.olivia.demotest2.entity.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -46,6 +44,12 @@ public class ActivityService {
     @Autowired
     private UserBehaviorLogRepository userBehaviorLogRepository;
 
+    @Autowired
+    private GroupChatRepository groupChatRepository;
+
+    @Autowired
+    private GroupMemberRepository groupMemberRepository;
+
     // 发布新活动
     public Activity createActivity(Activity activity, List<MultipartFile> files) throws IOException {
         activity.setCreatedTime(LocalDateTime.now());
@@ -58,6 +62,14 @@ public class ActivityService {
             }
             activity.setImages(imageUrls);  // Set the list of image URLs
         }
+        // 创建群聊
+        GroupChat groupChat = new GroupChat();
+        groupChat.setActivityId(activity.getId());
+        groupChat.setOwnerId(activity.getCreatorId());
+        groupChat.setGroupName(activity.getTitle()+"群");
+        groupChat.setGroupAvatar(activity.getImages().get(0));
+        groupChatRepository.save(groupChat);
+
         return activityRepository.save(activity);
     }
 
@@ -106,6 +118,15 @@ public class ActivityService {
 
         // Notify registered users or perform other related actions
         handleActivityCancellationForRegistrations(activityId);
+
+        // 获取群聊信息
+        GroupChat groupChat = groupChatRepository.findByActivityId(activityId);
+        if (groupChat != null) {
+            // 先删除所有群成员
+            groupMemberRepository.deleteByGroupChat(groupChat);
+            // 再删除群聊
+            groupChatRepository.delete(groupChat);
+        }
 
         return "活动已成功取消"; // Success message
     }

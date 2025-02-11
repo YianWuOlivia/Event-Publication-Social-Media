@@ -22,6 +22,14 @@ public class CommentController {
         return ResponseEntity.ok(commentService.createComment(comment));
     }
 
+    /**
+     * 获得评论
+     * @param contentId
+     * @param parentId
+     * @param page
+     * @param size
+     * @return
+     */
     @GetMapping
     public ResponseEntity<List<Comment>> getComments(
             @RequestParam Long contentId,
@@ -32,11 +40,23 @@ public class CommentController {
         return ResponseEntity.ok(commentService.getComments(contentId, parentId, pageable));
     }
 
+    /**
+     * 更新评论
+     * @param id
+     * @param newContent
+     * @return
+     */
     @PutMapping("/{id}")
     public ResponseEntity<Comment> updateComment(@PathVariable Long id, @RequestParam String newContent) {
         return ResponseEntity.ok(commentService.updateComment(id, newContent));
     }
 
+    /**
+     * 删除评论
+     * @param id
+     * @param userId
+     * @return
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteComment(@PathVariable Long id, @RequestParam Long userId) {
         String message = commentService.deleteComment(id, userId);
@@ -46,6 +66,11 @@ public class CommentController {
         return ResponseEntity.ok(message); // Success message
     }
 
+    /**
+     * 点赞评论
+     * @param id
+     * @return
+     */
     @PostMapping("/{id}/like")
     public ResponseEntity<String> likeComment(@PathVariable Long id) {
         String message = commentService.likeComment(id);

@@ -1,4 +1,4 @@
-package com.olivia.demotest2.Service;
+package com.olivia.demotest2.repository;
 
 import com.olivia.demotest2.entity.Category;
 import org.springframework.data.jpa.repository.JpaRepository;

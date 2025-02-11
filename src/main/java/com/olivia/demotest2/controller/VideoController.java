@@ -25,6 +25,13 @@ public class VideoController {
     private UserBehaviorService userBehaviorLogService;  // Autowire the UserBehaviorLogService
 
     // Endpoint to save user behavior (view or like)
+    /**
+     * 保存用户行为
+     * @param userId
+     * @param contentId
+     * @param contentType
+     * @param interactionType
+     */
     @PostMapping("/saveBehavior")
     public void saveUserBehavior(@RequestParam Long userId,
                                  @RequestParam Long contentId,
@@ -34,6 +41,12 @@ public class VideoController {
     }
 
     // Endpoint to get video recommendations
+
+    /**
+     * 获得视频推荐
+     * @param request
+     * @return
+     */
     @GetMapping("/recommend")
     public List<Video> getVideoRecommendations(HttpServletRequest request) {
         // Extract user ID from the JWT token
@@ -43,6 +56,13 @@ public class VideoController {
     }
 
     // Endpoint for when a user likes a post
+
+    /**
+     * 点赞视频
+     * @param id
+     * @param request
+     * @return
+     */
     @PostMapping("/{id}/like")
     public ResponseEntity<String> likeVideo(@PathVariable Long id, HttpServletRequest request) {
         // Extract user ID from the JWT token
@@ -58,6 +78,13 @@ public class VideoController {
     }
 
     // Endpoint for when a user views a post
+
+    /**
+     * 观看视频
+     * @param id
+     * @param request
+     * @return
+     */
     @PostMapping("/{id}/view")
     public ResponseEntity<String> viewVideo(@PathVariable Long id, HttpServletRequest request) {
         // Extract user ID from the JWT token

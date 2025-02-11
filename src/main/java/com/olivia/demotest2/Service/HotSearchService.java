@@ -1,6 +1,7 @@
 package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.entity.HotSearch;
+import com.olivia.demotest2.repository.HotSearchRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

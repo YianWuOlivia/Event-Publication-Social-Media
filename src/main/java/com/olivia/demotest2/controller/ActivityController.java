@@ -8,11 +8,9 @@ import com.olivia.demotest2.Service.UserBehaviorService;
 import com.olivia.demotest2.entity.Post;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.persistence.TableGenerator;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +40,13 @@ public class ActivityController {
     private UserBehaviorService userBehaviorService;
 
     // 发布新活动 (Create a new activity)
+    /**
+     * 发布一个活动
+     * @param activity
+     * @param files
+     * @return
+     * @throws IOException
+     */
     @PostMapping
     public ResponseEntity<Activity> createActivity(
             @RequestPart(value = "activity", required = true) Activity activity,
@@ -51,6 +56,14 @@ public class ActivityController {
     }
 
     // 修改活动 (Update an activity)
+    /**
+     * 修改活动
+     * @param id
+     * @param updatedActivity
+     * @param files
+     * @return
+     * @throws IOException
+     */
     @PutMapping("/{id}")
     public ResponseEntity<Activity> updateActivity(
             @PathVariable Long id,
@@ -61,6 +74,12 @@ public class ActivityController {
     }
 
     // 删除活动 (Delete an activity)
+    /**
+     * 删除活动
+     * @param id
+     * @param userId
+     * @return
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteActivity(@PathVariable Long id, @RequestParam Long userId) {
         String result = activityService.deleteActivity(id, userId);
@@ -73,6 +92,11 @@ public class ActivityController {
     }
 
     //查询所有我创建的活动
+    /**
+     * 查询我创建的活动
+     * @param userId
+     * @return
+     */
     @GetMapping("/created-by/{userId}")
     public ResponseEntity<List<Activity>> getActivitiesByCreator(@PathVariable Long userId) {
         List<Activity> activities = activityService.getActivitiesByCreator(userId,Pageable.unpaged()).getContent();
@@ -85,6 +109,11 @@ public class ActivityController {
     }
 
     // 查询活动详情 (Get the details of a specific activity)
+    /**
+     * 查询活动详情
+     * @param id
+     * @return
+     */
     @GetMapping("/{id}")
     public ResponseEntity<?> getActivityDetails(@PathVariable Long id) {
         try {
@@ -101,6 +130,12 @@ public class ActivityController {
     }
 
     // Endpoint to collect an Activity收藏活动
+    /**
+     * 收藏活动
+     * @param activityId
+     * @param userId
+     * @return
+     */
     @PostMapping("/{activityId}/collect")
     public ResponseEntity<String> collectActivity(@PathVariable Long activityId, @RequestParam Long userId) {
         String response = activityService.collectActivity(userId, activityId);
@@ -112,6 +147,12 @@ public class ActivityController {
     }
 
     //Undo collect activity
+    /**
+     * 取消收藏活动
+     * @param userId
+     * @param activityId
+     * @return
+     */
     @PostMapping("/{activityId}/undo-collect")
     public ResponseEntity<String> undoCollectActivity(
             @RequestParam Long userId,
@@ -121,6 +162,11 @@ public class ActivityController {
     }
 
     // Endpoint to get all posts collected by a user 获取所有我收藏的活动
+    /**
+     * 获取所有我收藏的活动
+     * @param userId
+     * @return
+     */
     @GetMapping("/collection")
     public ResponseEntity<List<ActivityDetailsDTO>> getAllCollectedActivities(@RequestParam Long userId) {
         List<Long> collectedActivities = activityService.getAllCollectedActivities(userId);
@@ -135,30 +181,19 @@ public class ActivityController {
         }
     }
 
-    // Endpoint to get all posts interacted by a user 获取所有我的活动
+    // Endpoint to get all posts collected by a user 获取所有我收藏的活动
+    /**
+     * 获取所有我收藏的活动
+     * @param userId
+     * @param type
+     * @return
+     */
     @GetMapping("/interacted")
-    @Operation(summary = "Get Interacted Activities", description = "Fetch a list of activity details for activities interacted with by a user, based on the specified type.")
-    @ApiResponses(value = {
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Successfully retrieved list of interacted activities",
-                    content = @Content(mediaType = "application/json",
-                            array = @ArraySchema(schema = @Schema(implementation = ActivityDetailsDTO.class)))
-            ),
-            @ApiResponse(responseCode = "204", description = "No activities found", content = @Content),
-            @ApiResponse(responseCode = "400", description = "Invalid input parameters", content = @Content),
-            @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
-    })
-    public ResponseEntity<List<ActivityDetailsDTO>> getInteractedActivities(
-            @RequestParam @Parameter(description = "ID of the user whose interactions are being retrieved",
-                    example = "123")Long userId,
-            @RequestParam
-            @Parameter(description = "Type of interaction. Allowed values are: all, collect, register, cancel_registration",
-                    example = "collect") String type) {
+    public ResponseEntity<List<ActivityDetailsDTO>> getInteractedActivities(@RequestParam Long userId, @RequestParam String type) {
         List<Long> collectedActivities = activityService.getInteractedActivities(userId, type);
         if (collectedActivities.isEmpty()) {
             return ResponseEntity.noContent().build(); // If no posts are collected
-        } else {
+        }else{
             List<ActivityDetailsDTO> activities = new ArrayList<>();
             for (Long id : collectedActivities) {
                 activities.add(activityService.getActivityDetails(id));
@@ -166,21 +201,14 @@ public class ActivityController {
             return ResponseEntity.ok(activities);
         }
     }
-//    @GetMapping("/interacted")
-//    public ResponseEntity<List<ActivityDetailsDTO>> getInteractedActivities(@RequestParam Long userId, @RequestParam String type) {
-//        List<Long> collectedActivities = activityService.getInteractedActivities(userId, type);
-//        if (collectedActivities.isEmpty()) {
-//            return ResponseEntity.noContent().build(); // If no posts are collected
-//        }else{
-//            List<ActivityDetailsDTO> activities = new ArrayList<>();
-//            for (Long id : collectedActivities) {
-//                activities.add(activityService.getActivityDetails(id));
-//            }
-//            return ResponseEntity.ok(activities);
-//        }
-//    }
 
     //点赞活动
+    /**
+     * 点赞活动
+     * @param id
+     * @param userId
+     * @return
+     */
     @PostMapping("/{id}/like")
     public ResponseEntity<String> likeActivity(@PathVariable Long id, @RequestParam Long userId) {
         // Log the "like" interaction
@@ -193,6 +221,12 @@ public class ActivityController {
     }
 
     // Endpoint for when a user views an activity 浏览活动
+    /**
+     * 浏览活动
+     * @param id
+     * @param userId
+     * @return
+     */
     @PostMapping("/{id}/view")
     public ResponseEntity<String> viewActivity(@PathVariable Long id, @RequestParam Long userId) {
         // Log the "view" interaction
@@ -205,6 +239,20 @@ public class ActivityController {
     }
 
     //过滤活动
+    /**
+     * 过滤活动
+     * @param bigCategory
+     * @param category
+     * @param city
+     * @param startDate
+     * @param endDate
+     * @param isFree
+     * @param isFull
+     * @param latitude
+     * @param longitude
+     * @param distance
+     * @return
+     */
     @GetMapping("/filter")
     public ResponseEntity<?> filterEvents(
             @RequestParam(required = true) String bigCategory,
@@ -223,6 +271,12 @@ public class ActivityController {
     }
 
     //根据用户id查询当前用户发布的活动
+    /**
+     * 根据用户id查询当前用户发布的活动
+     * @param page
+     * @param size
+     * @return
+     */
     @GetMapping("/createdby/{userId}")
     @Operation(summary = "根据用户id查询当前用户发布的活动")
     @ApiResponse(
@@ -241,6 +295,12 @@ public class ActivityController {
         return ResponseEntity.ok(activities);
     }
 
+    /**
+     * 分页获取当前用户收藏的活动
+     * @param page
+     * @param size
+     * @return
+     */
     @Operation(summary = "分页获取当前用户收藏的活动")
     @GetMapping("/collected")
     @ApiResponse(

@@ -2,6 +2,10 @@ package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.entity.Tag;
 import com.olivia.demotest2.entity.Video;
+import com.olivia.demotest2.repository.CommentRepository;
+import com.olivia.demotest2.repository.TagRepository;
+import com.olivia.demotest2.repository.UserBehaviorLogRepository;
+import com.olivia.demotest2.repository.VideoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;

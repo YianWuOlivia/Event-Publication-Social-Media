@@ -2,6 +2,10 @@ package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.entity.Activity;
 import com.olivia.demotest2.entity.Post;
+import com.olivia.demotest2.repository.ActivityRepository;
+import com.olivia.demotest2.repository.PostRepository;
+import com.olivia.demotest2.repository.UserBehaviorLogRepository;
+import com.olivia.demotest2.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;

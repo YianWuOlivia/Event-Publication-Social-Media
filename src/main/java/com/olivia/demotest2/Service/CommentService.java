@@ -1,6 +1,7 @@
 package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.entity.Comment;
+import com.olivia.demotest2.repository.CommentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;

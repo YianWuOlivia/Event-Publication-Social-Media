@@ -57,7 +57,7 @@ public class ChatController {
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = Conversation.class)))
     public Result<Conversation> createConversation(@RequestParam @Parameter(description = "当前用户id") Long userId, @RequestParam @Parameter(description = "对方用户id")Long contactId) {
-        Conversation conversation = conversationService.createConversation(userId, contactId);
+        Conversation conversation = conversationService.findByUserIdAndTargetId(userId, contactId);
         return Result.success(conversation);
     }
 

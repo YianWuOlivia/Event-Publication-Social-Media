@@ -1,4 +1,4 @@
-package com.olivia.demotest2.Service;
+package com.olivia.demotest2.repository;
 
 import com.olivia.demotest2.dto.PostWithUserDTO;
 import com.olivia.demotest2.entity.Post;

@@ -14,6 +14,12 @@ public class QRController {
     private QRService qrCodeService;  // Autowiring QRCodeService
 
     // Endpoint to generate QR code and upload to Aliyun OSS
+
+    /**
+     * 生成QR码
+     * @param object
+     * @return
+     */
     @PostMapping("/generate")
     public ResponseEntity<String> generateQRCode(@RequestBody Object object) {
         try {
@@ -26,6 +32,12 @@ public class QRController {
     }
 
     // Endpoint to scan a QR code (remains the same)
+
+    /**
+     * 扫描QR码
+     * @param file
+     * @return
+     */
     @PostMapping("/scan")
     public ResponseEntity<String> scanQRCode(@RequestParam("file") MultipartFile file) {
         try {

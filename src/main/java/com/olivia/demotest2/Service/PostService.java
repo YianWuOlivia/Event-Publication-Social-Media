@@ -1,8 +1,14 @@
 package com.olivia.demotest2.Service;
 
+import com.olivia.demotest2.Exception.BaseException;
+import com.olivia.demotest2.common.BaseContext;
 import com.olivia.demotest2.entity.Post;
 import com.olivia.demotest2.dto.PostWithUserDTO;
 import com.olivia.demotest2.entity.User;
+import com.olivia.demotest2.repository.CommentRepository;
+import com.olivia.demotest2.repository.PostRepository;
+import com.olivia.demotest2.repository.UserBehaviorLogRepository;
+import com.olivia.demotest2.repository.UserRepository;
 import com.olivia.demotest2.util.AliOSSUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -56,6 +62,13 @@ public Post createPost(Post post, List<MultipartFile> files) throws IOException 
         }
         post.setImages(imageUrls);  // Set the list of image URLs
     }
+    Long currentId = BaseContext.getCurrentId();
+    Optional<User> user = userRepository.findById(currentId);
+    if (!user.isPresent()) {
+        throw new BaseException("User not found");
+    }
+    post.setUserId(user.get().getId());
+    post.setNickname(user.get().getNickname());
 
     return postRepository.save(post);
 }

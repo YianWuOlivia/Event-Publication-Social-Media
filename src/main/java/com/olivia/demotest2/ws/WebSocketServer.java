@@ -2,8 +2,11 @@ package com.olivia.demotest2.ws;
 
 
 import com.alibaba.fastjson.JSONObject;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.olivia.demotest2.Service.ChatService;
 import com.olivia.demotest2.Service.ConversationService;
+import com.olivia.demotest2.Service.GroupChatService;
+import com.olivia.demotest2.Service.GroupMemberService;
 import com.olivia.demotest2.common.BaseContext;
 import com.olivia.demotest2.config.GetHttpSessionConfig;
 import com.olivia.demotest2.entity.ChatMessage;
@@ -19,9 +22,10 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Collectors;
 
 @Slf4j
 @ServerEndpoint(value = "/ws/chat")
@@ -31,22 +35,28 @@ public class WebSocketServer {
     // 记录用户与 WebSocket 会话的映射
     private static final ConcurrentHashMap<String, WebSocketServer> webSocketMap = new ConcurrentHashMap<>();
 
+    private static final ConcurrentHashMap<Long, CopyOnWriteArrayList<WebSocketServer>> groupChatMap = new ConcurrentHashMap<>();
+
+
     // 由于 @ServerEndpoint 不能使用 @Autowired，手动获取 Spring Bean
     private static ChatService chatService;
     private static ConversationService conversationService;
+    private static GroupChatService groupChatService;
+    private static GroupMemberService groupMemberService;
     private static RedisTemplate<String, Object> redisTemplate;
 
     private Session session; // WebSocket 会话
-    private HttpSession httpSession; // HTTP 会话
     private Long userId; // 当前用户 ID
     private long lastHeartbeatTime; // 上次心跳时间
 
     private static final long HEARTBEAT_TIMEOUT = 30 * 1000; // 心跳超时时间
 
     @Autowired
-    public void setServices(ChatService chatService, ConversationService conversationService, RedisTemplate<String, Object> redisTemplate) {
+    public void setServices(ChatService chatService, ConversationService conversationService, GroupChatService groupChatService,GroupMemberService groupMemberService,RedisTemplate<String, Object> redisTemplate) {
         WebSocketServer.chatService = chatService;
         WebSocketServer.conversationService = conversationService;
+        WebSocketServer.groupChatService = groupChatService;
+        WebSocketServer.groupMemberService = groupMemberService;
         WebSocketServer.redisTemplate = redisTemplate;
     }
 
@@ -67,6 +77,15 @@ public class WebSocketServer {
         // 将用户 ID 和当前 WebSocket 会话关联
         webSocketMap.put(userId.toString(), this);
         log.info("用户 {} 已连接，当前在线用户数：{}", userId, webSocketMap.size());
+
+        // 获取用户所有关联群组（包括创建的和加入的）
+        Set<Long> userGroups = new HashSet<>();
+        userGroups.addAll(groupMemberService.getUserGroups(userId));    // 加入的群组
+        userGroups.addAll(groupChatService.getGroupsCreatedByUser(userId)); // 创建的群组
+
+        userGroups.forEach(groupId ->
+                groupChatMap.computeIfAbsent(groupId, k -> new CopyOnWriteArrayList<>()).add(this)
+        );
 
         // 推送离线消息
         sendOfflineMessages(userId);
@@ -93,6 +112,9 @@ public class WebSocketServer {
             case "delete":
                 handleDeleteMessage(jsonObject);
                 break;
+            case "group_chat":
+                handleGroupChatMessage(jsonObject);
+                break;
             default:
                 log.warn("未知的消息类型：{}", type);
         }
@@ -109,6 +131,10 @@ public class WebSocketServer {
         if (userId != null) {
             webSocketMap.remove(userId.toString());
             log.info("用户 {} 已断开连接，当前在线用户数：{}", userId, webSocketMap.size());
+        }
+
+        for (List<WebSocketServer> groupMembers : groupChatMap.values()) {
+            groupMembers.remove(this);
         }
     }
 
@@ -130,7 +156,46 @@ public class WebSocketServer {
         this.lastHeartbeatTime = System.currentTimeMillis();
         jsonObject.put("heartbeat", "success");
         jsonObject.put("sendType", "callback");
-        sendObject(jsonObject);
+        sendMessage("HEARTBEAT",jsonObject);
+    }
+
+    private void handleGroupChatMessage(JSONObject jsonObject) {
+        ChatMessage chatMessage = JSONObject.parseObject(jsonObject.getString("message"), ChatMessage.class);
+        if (chatMessage == null || chatMessage.getGroupId() == null) return;
+
+        chatMessage.setIsGroupChat(true);
+        chatService.saveMessage(chatMessage);
+
+        Long groupId = chatMessage.getGroupId();
+        List<Long> memberIds = groupMemberService.getGroupMemberIds(groupId);
+
+        // 处理@所有人
+        if (chatMessage.getContent().contains("@所有人")) {
+            chatMessage.setMentionedUsers(memberIds);
+        }
+
+        // 获取在线成员
+        CopyOnWriteArrayList<WebSocketServer> onlineMembers = groupChatMap.getOrDefault(groupId, new CopyOnWriteArrayList<>());
+        Set<Long> onlineUserIds = onlineMembers.stream().map(m -> m.userId).collect(Collectors.toSet());
+
+        memberIds.stream()
+                .filter(memberId -> !memberId.equals(chatMessage.getSender()))
+                .forEach(memberId -> {
+                    if (onlineUserIds.contains(memberId)) {
+                        onlineMembers.stream()
+                                .filter(m -> m.userId.equals(memberId))
+                                .findFirst()
+                                .ifPresent(m -> m.sendMessage("GROUP_CHAT", chatMessage));
+                    } else {
+                        saveGroupOfflineMessage(memberId, chatMessage);
+                    }
+                });
+    }
+
+    private void saveGroupOfflineMessage(Long userId, ChatMessage message) {
+        String redisKey = "offline:group:" + userId;
+        redisTemplate.opsForList().rightPush(redisKey, message);
+        log.info("存储群聊离线消息，用户：{}，群组：{}", userId, message.getGroupId());
     }
 
     /**
@@ -174,15 +239,15 @@ public class WebSocketServer {
             conversationService.saveConversation(conversation2);
 
             //推送会话给双方用户
-            pushConversationToUser(chatMessage.getSender(), conversation1);
-            pushConversationToUser(chatMessage.getReceiver(), conversation2);
+            pushConversationToUser(chatMessage.getSender(), conversation1,"RECALL");
+            pushConversationToUser(chatMessage.getReceiver(), conversation2,"RECALL");
         }
     }
 
     private void pushChatMessageToUser(ChatMessage chatMessage, Long userId) {
         WebSocketServer webSocketServer = webSocketMap.get(userId.toString());
         if (webSocketServer != null) {
-            webSocketServer.sendObject(chatMessage);
+            webSocketServer.sendMessage("RECALL",chatMessage);
         }
     }
 
@@ -203,9 +268,11 @@ public class WebSocketServer {
         }
         if(conversation.getLastMessage().equals(chatMessage.getContent())){
             String content = chatService.getChatHistory(chatMessage.getSender(), chatMessage.getReceiver()).get(0).getContent();
+            conversation.setLastMessage(content);
+            pushConversationToUser(userId, conversation,"DELETE");
         }
         conversationService.saveConversation(conversation);
-        pushConversationToUser(userId, conversation);
+
     }
 
     /**
@@ -216,6 +283,12 @@ public class WebSocketServer {
         Long receiverId = chatMessage.getReceiver();
         Conversation currentConversation = conversationService.findByUserIdAndTargetId(userId, receiverId);
         if (currentConversation == null) return;
+
+        // 如果是陌生人会话并且已经发送了第一条消息，对方还未回复，拒绝发送
+        if (currentConversation.getRelationType().equals("STRANGER") && currentConversation.getFirstMessageSent()&& !currentConversation.getReplied()&&!currentConversation.getIsActivityContact()) {
+            sendMessage("RESTRICTION", "在对方回复或关注你之前，你只能发送一条消息");
+        }
+
         currentConversation.setLastMessage(chatMessage.getContent());
         currentConversation.setLastMessageTimestamp(System.currentTimeMillis());
         conversationService.saveConversation(currentConversation);
@@ -227,19 +300,29 @@ public class WebSocketServer {
         conversation.setLastMessage(chatMessage.getContent());
         currentConversation.setLastMessageTimestamp(System.currentTimeMillis());
         conversation.setUnreadCount(conversation.getUnreadCount() + 1);
+        conversation.setRelationType(currentConversation.getRelationType());
+
+        //如果是陌生人会话，加上限制
+        if (currentConversation.getRelationType().equals("STRANGER") && !currentConversation.getFirstMessageSent()) {
+            currentConversation.setFirstMessageSent(true);
+            conversation.setReplied(true);
+        }else if(conversation.getRelationType().equals("STRANGER")&& !conversation.getFirstMessageSent()&& conversation.getReplied()){
+            currentConversation.setReplied(true);
+        }
+        conversationService.saveConversation(currentConversation);
         conversationService.saveConversation(conversation);
 
         // 推送给接收者
-        pushConversationToUser(receiverId, conversation);
+        pushConversationToUser(receiverId, conversation,"CHAT");
     }
 
     /**
      * 推送会话给指定用户
      */
-    private void pushConversationToUser(Long userId, Conversation conversation) {
+    private void pushConversationToUser(Long userId, Conversation conversation,String type) {
         String key = userId.toString();
         if (webSocketMap.containsKey(key)) {
-            webSocketMap.get(key).sendObject(conversation);
+            webSocketMap.get(key).sendMessage(type,conversation);
         } else {
             // 用户不在线，存储离线消息
             //如果有重复，覆盖重复的会话
@@ -281,22 +364,44 @@ public class WebSocketServer {
      * 发送离线消息
      */
     private void sendOfflineMessages(Long userId) {
-        String key = "offline_messages:" + userId;
-        List<Object> conversations = redisTemplate.opsForList().range(key, 0, -1);
-        if (conversations != null && !conversations.isEmpty()) {
-            conversations.forEach(conversation -> sendObject(conversation));
-            redisTemplate.delete(key);
-            log.info("用户 {} 的离线消息已推送", userId);
+        // 单聊离线消息
+        String chatKey = "offline:chat:" + userId;
+        processOfflineMessages(chatKey, "CONVERSATION");
+
+        // 群聊离线消息
+        String groupKey = "offline:group:" + userId;
+        processOfflineMessages(groupKey, "GROUP_CHAT");
+    }
+
+    private void processOfflineMessages(String redisKey, String messageType) {
+        List<Object> messages = redisTemplate.opsForList().range(redisKey, 0, -1);
+        if (messages != null && !messages.isEmpty()) {
+            messages.forEach(msg -> sendMessage(messageType, msg));
+            redisTemplate.delete(redisKey);
+            log.info("已推送离线消息，类型：{}，用户：{}", messageType, userId);
+        }
+    }
+
+    private void sendMessage(String type, Object data) {
+        try {
+            JSONObject json = new JSONObject();
+            json.put("type", type);
+            json.put("data", data);
+            session.getBasicRemote().sendText(json.toJSONString());
+        } catch (IOException e) {
+            log.error("消息发送失败，用户：{}，类型：{}", userId, type);
         }
     }
 
     /**
      * 发送对象给客户端
      */
-    private void sendObject(Object object) {
+    private void sendObject(String type, Object object) {
         try {
-            this.session.getBasicRemote().sendText(object.toString());
-        } catch (IOException e ) {
+            ObjectMapper objectMapper = new ObjectMapper();
+            String jsonMessage = objectMapper.writeValueAsString(Map.of("type", type, "data", object.toString()));
+            this.session.getBasicRemote().sendText(jsonMessage);
+        } catch (IOException e) {
             log.error("发送消息失败：{}", e.getMessage());
         }
     }

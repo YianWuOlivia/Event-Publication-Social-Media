@@ -1,4 +1,4 @@
-package com.olivia.demotest2.Service;
+package com.olivia.demotest2.repository;
 
 import com.olivia.demotest2.entity.UserBehaviorLog;
 import io.lettuce.core.dynamic.annotation.Param;

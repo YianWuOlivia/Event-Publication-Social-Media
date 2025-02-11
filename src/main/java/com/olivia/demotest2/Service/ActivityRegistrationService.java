@@ -1,8 +1,7 @@
 package com.olivia.demotest2.Service;
 
-import com.olivia.demotest2.entity.Activity;
-import com.olivia.demotest2.entity.ActivityRegistration;
-import com.olivia.demotest2.entity.UserBehaviorLog;
+import com.olivia.demotest2.entity.*;
+import com.olivia.demotest2.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +23,12 @@ public class ActivityRegistrationService {
 
     @Autowired
     private UserBehaviorLogRepository userBehaviorLogRepository;
+
+    @Autowired
+    private GroupChatRepository groupChatRepository;
+
+    @Autowired
+    private GroupMemberRepository groupMemberRepository;
 
     // 用户报名活动
     public String registerActivity(Long userId, Long activityId, String phone, String name) {
@@ -53,6 +58,15 @@ public class ActivityRegistrationService {
                 activity.setCurrentParticipants(activity.getCurrentParticipants() + 1);
                 activityRepository.save(activity);
 
+                // 加入群聊
+                GroupChat groupChat = groupChatRepository.findByActivityId(activityId);
+                if (groupChat != null) {
+                    GroupMember member = new GroupMember();
+                    member.setUserId(userId);
+                    member.setGroupChat(groupChat);
+                    groupMemberRepository.save(member);
+                }
+
                 userBehaviorService.logUserInteraction(userId, activityId, "register", "Activity");
 
                 return "报名成功！您的订单号为：" + registration.getId() + " 请妥善保管！"; // Return success message for re-registration
@@ -70,6 +84,15 @@ public class ActivityRegistrationService {
 
             activity.setCurrentParticipants(activity.getCurrentParticipants() + 1);
             activityRepository.save(activity);
+
+            // 加入群聊
+            GroupChat groupChat = groupChatRepository.findByActivityId(activityId);
+            if (groupChat != null) {
+                GroupMember member = new GroupMember();
+                member.setUserId(userId);
+                member.setGroupChat(groupChat);
+                groupMemberRepository.save(member);
+            }
 
             userBehaviorService.logUserInteraction(userId, activityId, "register", "Activity");
 
@@ -145,6 +168,11 @@ public class ActivityRegistrationService {
         Activity activity = optionalActivity.get();
 
         if(activity.getStatus().equals("cancelled_by_creator")){
+            // 退出群聊
+            GroupChat groupChat = groupChatRepository.findByActivityId(activity.getId());
+            if (groupChat != null) {
+                groupMemberRepository.deleteByUserIdAndGroupChat(userId, groupChat);
+            }
             return "该活动已被创建者取消！已自动帮您取消报名！";
         }
         if (registration.getStatus() == 1) {
@@ -155,6 +183,12 @@ public class ActivityRegistrationService {
             // Update activity's current participants
             activity.setCurrentParticipants(activity.getCurrentParticipants() - 1);
             activityRepository.save(activity);
+
+            // 退出群聊
+            GroupChat groupChat = groupChatRepository.findByActivityId(activity.getId());
+            if (groupChat != null) {
+                groupMemberRepository.deleteByUserIdAndGroupChat(userId, groupChat);
+            }
 
             // Find the interaction log by userId, contentId, and interactionType
             Optional<UserBehaviorLog> logEntry = userBehaviorLogRepository.findByUserIdAndContentIdAndInteractionTypeAndContentType(userId, activity.getId(), "register", "Activity");
@@ -206,6 +240,33 @@ public class ActivityRegistrationService {
                 return true;
             }
         }
+        return false;
+    }
+
+    public boolean activityRelation(Long userId, Long targetId) {
+        // 查询 targetId 发布的活动
+        List<Activity> targetActivities = activityRepository.findByCreatorId(targetId);
+
+        // 检查 userId 是否报名了 targetId 发布的活动
+        for (Activity activity : targetActivities) {
+            Optional<ActivityRegistration> registration = registrationRepository.findByUserIdAndActivityId(userId, activity.getId());
+            if (registration.isPresent() && registration.get().getStatus() == 1) {
+                return true;  // 如果找到了报名记录且状态为已报名，直接返回true
+            }
+        }
+
+        // 如果没有找到，查询 userId 发布的活动
+        List<Activity> userActivities = activityRepository.findByCreatorId(userId);
+
+        // 检查 targetId 是否报名了 userId 发布的活动
+        for (Activity activity : userActivities) {
+            Optional<ActivityRegistration> registration = registrationRepository.findByUserIdAndActivityId(targetId, activity.getId());
+            if (registration.isPresent() && registration.get().getStatus() == 1) {
+                return true;  // 如果找到了报名记录且状态为已报名，返回true
+            }
+        }
+
+        // 如果两个查询都没有结果，返回false
         return false;
     }
 }

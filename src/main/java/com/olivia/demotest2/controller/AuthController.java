@@ -1,7 +1,7 @@
 package com.olivia.demotest2.controller;
 
 import com.olivia.demotest2.Service.SmsService;
-import com.olivia.demotest2.Service.UserRepository;
+import com.olivia.demotest2.repository.UserRepository;
 import com.olivia.demotest2.Service.UserService;
 import com.olivia.demotest2.Service.VerificationCodeService;
 import com.olivia.demotest2.entity.User;
@@ -43,6 +43,11 @@ public class AuthController {
 
 
     // 生成验证码接口
+    /**
+     * 生成验证码
+     * @param phoneNumber
+     * @return
+     */
     @PostMapping("/sendCode")
     public Map<String, String> sendCode(@RequestParam String phoneNumber) {
         Map<String, String> response = new HashMap<>();
@@ -81,12 +86,25 @@ public class AuthController {
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
 
+    /**
+     * 注册接口
+     * @param phoneNumber
+     * @param password
+     * @return
+     */
     @PostMapping("/register")
     public ResponseEntity<User> register(@RequestParam String phoneNumber, @RequestParam String password) {
         User user = userService.register(phoneNumber, password);
         return ResponseEntity.ok(user);
     }
 
+    /**
+     * 登录接口
+     * @param phoneNumber
+     * @param password
+     * @param session
+     * @return
+     */
     @PostMapping("/login")
     public ResponseEntity<Map<String, Object>> login(@RequestParam String phoneNumber, @RequestParam String password, HttpSession session) {
         Optional<User> optionalUser = userService.login(phoneNumber, password);
@@ -112,6 +130,12 @@ public class AuthController {
     }
 
 
+    /**
+     * 验证验证码接口
+     * @param phoneNumber
+     * @param code
+     * @return
+     */
     @PostMapping("/verifyCode")
     public ResponseEntity<Map<String, Object>> verifyCode(@RequestParam String phoneNumber, @RequestParam String code) {
         boolean isValid = verificationCodeService.validateCode(phoneNumber, code);

@@ -3,10 +3,10 @@ package com.olivia.demotest2.Service;
 import com.olivia.demotest2.Exception.BaseException;
 import com.olivia.demotest2.entity.Conversation;
 import com.olivia.demotest2.entity.User;
+import com.olivia.demotest2.repository.ConversationRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,6 +18,12 @@ public class ConversationService {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private FollowService followService;
+
+    @Autowired
+    private ActivityRegistrationService activityRegistrationService;
 
     public List<Conversation> getConversationList(Long userId) {
         //根据用户id 查询会话列表，根据最后一次消息的时间排序
@@ -70,11 +76,25 @@ public class ConversationService {
             conversation = new Conversation();
             conversation.setUserId(userId);
             conversation.setTargetId(targetId);
-            conversation.setUnreadCount(0);
-            conversation.setTargetAvatar(targetUser.getAvatarUrl());
             conversation.setTargetName(targetUser.getNickname());
+            conversation.setTargetAvatar(targetUser.getAvatarUrl());
             conversation.setType("PRIVATE");
+            conversation.setLastMessage("");
+            conversation.setLastMessageTimestamp(null);
+            conversation.setUnreadCount(0);
+            conversation.setDeleted(false);
 
+            //检查一下是不是好友会话
+            if(followService.areMutualFriends(userId, targetId)){
+                conversation.setRelationType("FRIEND");
+            }else{
+                conversation.setRelationType("STRANGER");
+            }
+
+            //检查一下是不是向活动发起者发起的会话
+            if(activityRegistrationService.activityRelation(userId, targetId)){
+                conversation.setIsActivityContact(true);
+            }
             // 保存到数据库
             conversation = conversationRepository.save(conversation);
         }

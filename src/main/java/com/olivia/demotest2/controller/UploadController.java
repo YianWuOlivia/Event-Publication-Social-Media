@@ -30,6 +30,16 @@ public class UploadController {
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
 
+    /**
+     * 上传文件
+     * @param filename
+     * @param description
+     * @param tagNames
+     * @param file
+     * @param token
+     * @return
+     * @throws IOException
+     */
     @PostMapping("/video")
     @Operation(
             summary = "Upload a video",
