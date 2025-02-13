@@ -1,6 +1,8 @@
 package com.olivia.demotest2.repository;
 
 import com.olivia.demotest2.entity.Conversation;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -17,5 +19,7 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
     Conversation findByUserIdAndTargetId(Long userId, Long targetId);
 
     List<Conversation> findByTargetId(Long userId);
+
+    Page<Conversation> findByUserId(Long userId, Pageable pageable);
 }
 

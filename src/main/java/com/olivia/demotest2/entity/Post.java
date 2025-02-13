@@ -36,6 +36,9 @@ public class Post {
     @Column(name = "collects")
     private Integer collects;
 
+    @Column(name = "activity_id")
+    private Long activityId;
+
 //    @Column(name = "images")
 //    private String images;
     @ElementCollection

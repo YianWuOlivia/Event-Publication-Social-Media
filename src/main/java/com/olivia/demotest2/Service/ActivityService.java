@@ -70,6 +70,16 @@ public class ActivityService {
         groupChat.setGroupAvatar(activity.getImages().get(0));
         groupChatRepository.save(groupChat);
 
+        //群主入群
+        GroupMember groupMember = new GroupMember();
+        groupMember.setGroupChat(groupChat);
+        groupMember.setUserId(activity.getCreatorId());
+        groupMember.setRole("OWNER");
+        groupMember.setJoinedTime(LocalDateTime.now());
+        groupMember.setNickname(groupChat.getGroupName());
+        groupMember.setAvatar(groupChat.getGroupAvatar());
+        groupMemberRepository.save(groupMember);
+
         return activityRepository.save(activity);
     }
 

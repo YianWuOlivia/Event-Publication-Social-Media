@@ -1,11 +1,13 @@
 package com.olivia.demotest2.Service;
 
 
+import com.olivia.demotest2.entity.GroupMember;
 import com.olivia.demotest2.repository.GroupMemberRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class GroupMemberService {
@@ -19,5 +21,17 @@ public class GroupMemberService {
 
     public List<Long> getGroupMemberIds(Long groupId) {
         return groupMemberRepository.findUserIdsByGroupChatId(groupId);
+    }
+
+    public GroupMember getGroupMember(Long groupId, Long memberId) {
+        // 查找指定群聊和用户的群成员
+        Optional<GroupMember> optionalGroupMember = groupMemberRepository.findByGroupChatIdAndUserId(groupId, memberId);
+
+        // 如果找到，返回群成员；如果没有找到，返回 null
+        return optionalGroupMember.orElse(null);
+    }
+
+    public void save(GroupMember groupMember) {
+        groupMemberRepository.save(groupMember);
     }
 }

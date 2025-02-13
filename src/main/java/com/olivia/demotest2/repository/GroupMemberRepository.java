@@ -3,11 +3,14 @@ package com.olivia.demotest2.repository;
 import com.olivia.demotest2.entity.GroupMember;
 import com.olivia.demotest2.entity.GroupChat;
 import io.lettuce.core.dynamic.annotation.Param;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> {
@@ -22,4 +25,11 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
 
     @Query("SELECT gm.userId FROM GroupMember gm WHERE gm.groupChat.id = :groupId")
     List<Long> findUserIdsByGroupChatId(@Param("groupId") Long groupId);
+
+    Page<GroupMember> findByUserId(Long userId, Pageable pageable);
+
+    // 使用 Spring Data JPA 方法命名规则，按 groupChatId 和 userId 查找成员
+    Optional<GroupMember> findByGroupChatIdAndUserId(Long groupChatId, Long userId);
+
+    GroupMember findByUserIdAndGroupChatId(Long userId, Long groupId);
 }

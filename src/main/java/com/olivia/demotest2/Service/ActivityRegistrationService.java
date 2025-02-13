@@ -64,6 +64,10 @@ public class ActivityRegistrationService {
                     GroupMember member = new GroupMember();
                     member.setUserId(userId);
                     member.setGroupChat(groupChat);
+                    member.setRole("MEMBER");
+                    member.setJoinedTime(LocalDateTime.now());
+                    member.setNickname(groupChat.getGroupName());
+                    member.setAvatar(groupChat.getGroupAvatar());
                     groupMemberRepository.save(member);
                 }
 

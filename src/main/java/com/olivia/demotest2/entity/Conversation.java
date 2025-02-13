@@ -75,6 +75,12 @@ public class Conversation {
     @Schema(description = "是否是向活动发起者的会话", example = "true")
     private Boolean isActivityContact = false;
 
+    //最后已读消息时间戳
+    @Column(name = "last_read_timestamp")
+    @Schema(description = "最后已读消息时间戳", example = "1707052800000")
+    private Long lastReadTimestamp;
+
+
 
 //    @Column(name = "created_at", nullable = true, updatable = false)
 //    @Schema(description = "创建时间", example = "2024-02-04T20:00:00")
