@@ -73,7 +73,7 @@ public class ActivityRegistrationController {
     /**
      * 取消报名
      * @param userId
-     * @param activityId
+     * //@param activityId
      * @return
      */
     @PostMapping("/cancel")
@@ -94,9 +94,10 @@ public class ActivityRegistrationController {
             )
     })
     public ResponseEntity<String> cancelRegistration(@RequestParam @Parameter(description = "ID of the user requesting the cancellation", example = "2") Long userId,
-                                                     @RequestParam @Parameter(description = "ID of the REGISTRATION to be cancelled （注意是订单ID， 不是activityID）", example = "67890") Long registrationId) {
+                                                     @RequestParam (required = false) @Parameter(description = "ID of the REGISTRATION to be cancelled （注意是订单ID， 不是activityID）nullable=true不必须", example = "67890") Long registrationId,
+                                                     @RequestParam @Parameter(description = "ID of the activity that the user wants to cancel registration for", example = "25") Long activityId) {
         // Call the service method and get the result message
-        String result = registrationService.cancelRegistration(userId, registrationId);
+        String result = registrationService.cancelRegistration(userId, registrationId, activityId);
 
         // Determine response based on the result message
         if (result.equals("报名取消成功！")) {

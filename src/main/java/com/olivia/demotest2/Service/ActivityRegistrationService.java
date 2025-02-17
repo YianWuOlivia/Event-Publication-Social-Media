@@ -155,9 +155,14 @@ public class ActivityRegistrationService {
 //    }
 
     // 用户取消报名
-    public String cancelRegistration(Long userId, Long registrationId) {
+    public String cancelRegistration(Long userId, Long registrationId, Long activityId) {
         // Check if the registration exists
-        Optional<ActivityRegistration> optionalRegistration = registrationRepository.findByUserIdAndId(userId, registrationId);
+        Optional<ActivityRegistration> optionalRegistration;
+        if(registrationId != null) {
+            optionalRegistration = registrationRepository.findByUserIdAndId(userId, registrationId);
+        } else {
+            optionalRegistration = registrationRepository.findByUserIdAndActivityId(userId, activityId);
+        }
         if (optionalRegistration.isEmpty()) {
             return "报名记录不存在"; // Error message if no registration is found
         }
@@ -207,7 +212,6 @@ public class ActivityRegistrationService {
                 // Log entry does not exist
                 return "用户互动记录中未查找到报名记录！";
             }
-
 
         } else {
             return "此活动报名已被取消！"; // Error message for already canceled
