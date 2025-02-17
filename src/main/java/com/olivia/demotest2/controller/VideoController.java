@@ -2,7 +2,7 @@ package com.olivia.demotest2.controller;
 
 import com.olivia.demotest2.Service.UserBehaviorService;
 import com.olivia.demotest2.Service.VideoService;
-import com.olivia.demotest2.util.JwtTokenProvider;
+import com.olivia.demotest2.utils.JwtTokenProvider;
 import com.olivia.demotest2.entity.Video;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;

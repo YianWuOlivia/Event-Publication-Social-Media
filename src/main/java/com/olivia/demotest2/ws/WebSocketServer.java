@@ -177,9 +177,9 @@ public class WebSocketServer {
         List<Long> memberIds = groupMemberService.getGroupMemberIds(groupId);
 
         List<String> mentionedUsers = new ArrayList<>();
-
         // 检查是否艾特了谁
         String messageContent = chatMessage.getContent();
+
         // 检查是否艾特所有人
         boolean isMentionAll;
         if (messageContent.contains("@所有人")) {
@@ -205,7 +205,7 @@ public class WebSocketServer {
         }
 
         List<Long> mentionedUserIds;
-        if(isMentionAll == true){
+        if(isMentionAll){
             mentionedUserIds=memberIds;
         }else{
             mentionedUserIds=userService.findByNickNames(mentionedUsers);
@@ -246,7 +246,11 @@ public class WebSocketServer {
                             onlineMembers.stream()
                                     .filter(m -> m.userId.equals(memberId))
                                     .findFirst()
-                                    .ifPresent(m -> m.sendMessage("GROUP_CHAT", ChatListItem.fromGroupMember(groupMember)));
+                                    .ifPresent(m -> {
+                                        m.sendMessage("GROUP_CHATLISTITEM", ChatListItem.fromGroupMember(groupMember));
+                                        pushChatMessageToUser(chatMessage, memberId, "GROUP_CHATMESSAGE");
+                                    });
+
                         } else {
                             // 否则将消息保存为离线消息
                             saveGroupOfflineMessage(memberId, ChatListItem.fromGroupMember(groupMember));
@@ -296,8 +300,8 @@ public class WebSocketServer {
         chatService.saveMessage(chatMessage);
 
         //推送被撤回的消息
-        pushChatMessageToUser(chatMessage, chatMessage.getSender());
-        pushChatMessageToUser(chatMessage, chatMessage.getReceiver());
+        pushChatMessageToUser(chatMessage, chatMessage.getSender(),"RECALL");
+        pushChatMessageToUser(chatMessage, chatMessage.getReceiver(),"RECALL");
 
         //检查一下撤回的消息是不是最新消息
         Conversation conversation1 = conversationService.findByUserIdAndTargetId(chatMessage.getSender(), chatMessage.getReceiver());
@@ -318,10 +322,10 @@ public class WebSocketServer {
         }
     }
 
-    private void pushChatMessageToUser(ChatMessage chatMessage, Long userId) {
+    private void pushChatMessageToUser(ChatMessage chatMessage, Long userId,String type) {
         WebSocketServer webSocketServer = webSocketMap.get(userId.toString());
         if (webSocketServer != null) {
-            webSocketServer.sendMessage("RECALL",chatMessage);
+            webSocketServer.sendMessage(type,chatMessage);
         }
     }
 
@@ -390,7 +394,8 @@ public class WebSocketServer {
         ChatListItem chatListItem= ChatListItem.fromConversation(conversation);
 
         // 推送给接收者
-        pushChatListItemToUser(receiverId, chatListItem,"CHAT");
+        pushChatListItemToUser(receiverId, chatListItem,"CHATLISTITEM");
+        pushChatMessageToUser(chatMessage, receiverId,"CHATMESSAGE");
     }
 
     /**

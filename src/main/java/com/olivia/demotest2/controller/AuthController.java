@@ -5,7 +5,7 @@ import com.olivia.demotest2.repository.UserRepository;
 import com.olivia.demotest2.Service.UserService;
 import com.olivia.demotest2.Service.VerificationCodeService;
 import com.olivia.demotest2.entity.User;
-import com.olivia.demotest2.util.JwtTokenProvider;
+import com.olivia.demotest2.utils.JwtTokenProvider;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;

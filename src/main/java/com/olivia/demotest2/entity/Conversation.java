@@ -70,7 +70,6 @@ public class Conversation {
     @Schema(description = "对方是否回复", example = "false")
     private Boolean replied = false;
 
-
     @Column(name = "is_activity_contact")
     @Schema(description = "是否是向活动发起者的会话", example = "true")
     private Boolean isActivityContact = false;
@@ -79,6 +78,15 @@ public class Conversation {
     @Column(name = "last_read_timestamp")
     @Schema(description = "最后已读消息时间戳", example = "1707052800000")
     private Long lastReadTimestamp;
+
+    @Column(name = "created_timestamp")
+    @Schema(description = "创建时间戳")
+    private Long createdTimestamp;
+
+    //是否置顶
+    @Column(name = "is_top")
+    @Schema(description = "是否置顶", example = "true")
+    private Boolean isTop = false;
 
 
 

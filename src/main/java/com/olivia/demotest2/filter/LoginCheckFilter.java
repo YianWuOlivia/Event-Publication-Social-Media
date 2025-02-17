@@ -1,7 +1,7 @@
 package com.olivia.demotest2.filter;
 
 import com.olivia.demotest2.common.BaseContext;
-import com.olivia.demotest2.util.JwtTokenProvider;
+import com.olivia.demotest2.utils.JwtTokenProvider;
 import jakarta.servlet.*;
 import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletRequest;

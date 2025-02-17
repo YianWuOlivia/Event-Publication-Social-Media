@@ -9,7 +9,7 @@ import com.olivia.demotest2.repository.CommentRepository;
 import com.olivia.demotest2.repository.PostRepository;
 import com.olivia.demotest2.repository.UserBehaviorLogRepository;
 import com.olivia.demotest2.repository.UserRepository;
-import com.olivia.demotest2.util.AliOSSUtils;
+import com.olivia.demotest2.utils.AliOSSUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;

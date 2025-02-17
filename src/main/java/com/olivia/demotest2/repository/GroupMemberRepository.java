@@ -26,10 +26,12 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
     @Query("SELECT gm.userId FROM GroupMember gm WHERE gm.groupChat.id = :groupId")
     List<Long> findUserIdsByGroupChatId(@Param("groupId") Long groupId);
 
-    Page<GroupMember> findByUserId(Long userId, Pageable pageable);
+    Page<GroupMember> findByUserIdOrderByIsTop(Long userId, Pageable pageable);
 
     // 使用 Spring Data JPA 方法命名规则，按 groupChatId 和 userId 查找成员
     Optional<GroupMember> findByGroupChatIdAndUserId(Long groupChatId, Long userId);
 
     GroupMember findByUserIdAndGroupChatId(Long userId, Long groupId);
+
+    Page<GroupMember> findByGroupChatIdAndNicknameContaining(Long groupId, String keyword, Pageable pageable);
 }

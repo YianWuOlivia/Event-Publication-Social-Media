@@ -24,12 +24,16 @@ public class ChatMessage {
     private Long sender;
 
     @Column(name = "receiver_id", nullable = false)
-    @Schema(description = "接收者ID", example = "2")
+    @Schema(description = "接收者ID  私聊的时候有，如果是群聊就不需要这个字段", example = "2")
     private Long receiver;
 
     @Column(name = "content", nullable = false)
-    @Schema(description = "消息内容", example = "你好，我是小明。")
+    @Schema(description = "消息内容", example = "你好，我是小明。（文字，或者多媒体的访问URL）")
     private String content;
+
+    @Column(name = "message_type", nullable = false)
+    @Schema(description = "消息类型", example = "TEXT(文本), IMG(图片), VIDEO(视频), AUDIO(语音)  必传")
+    private String messageType;
 
 //    @Column(name = "conversation_id", nullable = false)
 //    @Schema(description = "发起者会话ID", example = "1")
@@ -48,7 +52,7 @@ public class ChatMessage {
     private Boolean receiverDeleted = false; // 接收者是否删除
 
     @Column(name = "chat_id")
-    @Schema(description = "群聊ID或者会话ID", example = "1")
+    @Schema(description = "群聊ID或者会话ID  必传", example = "1")
     private Long chatId;
 
     @Column(name = "is_group_chat")

@@ -15,7 +15,7 @@ public class Activity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Schema(description = "活动的唯一标识符,主键自增", example = "1")
+    @Schema(description = "活动的唯一标识符,主键自增")
     private Long id;
 
     @Column(nullable = false)

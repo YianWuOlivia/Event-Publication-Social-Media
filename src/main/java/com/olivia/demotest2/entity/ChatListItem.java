@@ -34,6 +34,12 @@ public class ChatListItem {
     @Schema(description = "会话是否被删除")
     private Boolean deleted;
 
+    @Schema(description = "创建时间戳")
+    private Long createdTimestamp;
+
+    @Schema(description = "是否置顶", example = "true")
+    private Boolean isTop = false;
+
     // 构造函数，可以根据传入的 Conversation 或 GroupMember 来初始化
     public static ChatListItem fromConversation(Conversation conversation) {
         ChatListItem item = new ChatListItem();
@@ -46,6 +52,8 @@ public class ChatListItem {
         item.setLastMessageTimestamp(conversation.getLastMessageTimestamp());
         item.setUnreadCount(conversation.getUnreadCount());
         item.setDeleted(conversation.getDeleted());
+        item.setCreatedTimestamp(conversation.getCreatedTimestamp());
+        item.setIsTop(conversation.getIsTop());
         return item;
     }
 
@@ -60,6 +68,8 @@ public class ChatListItem {
         item.setLastMessageTimestamp(groupMember.getLastMessageTimestamp());
         item.setUnreadCount(groupMember.getUnreadCount());
         item.setDeleted(false); // 群聊不会删除，或者根据需求设定
+        item.setCreatedTimestamp(groupMember.getCreatedTimestamp());
+        item.setIsTop(groupMember.getIsTop());
         return item;
     }
 }

@@ -4,6 +4,7 @@ import com.olivia.demotest2.entity.Conversation;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -20,6 +21,8 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
 
     List<Conversation> findByTargetId(Long userId);
 
-    Page<Conversation> findByUserId(Long userId, Pageable pageable);
+    @Query("SELECT c FROM Conversation c WHERE c.userId = :userId AND c.relationType = :relationType AND c.deleted = false " +
+            "ORDER BY COALESCE(c.isTop,c.lastMessageTimestamp, c.createdTimestamp) DESC")
+    Page<Conversation> findByUserIdAndRelationTypeAndDeletedFalse(Long userId, String relationType, Pageable pageable);
 }
 

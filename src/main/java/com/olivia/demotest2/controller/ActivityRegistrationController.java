@@ -124,7 +124,7 @@ public class ActivityRegistrationController {
     /**
      * 查看是否已报名该活动
      * @param userId
-     * @param activityId
+     * @param
      * @return
      */
     @GetMapping("/{activityId}/registered")

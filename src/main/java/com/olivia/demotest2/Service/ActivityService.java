@@ -2,7 +2,7 @@ package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.entity.*;
 import com.olivia.demotest2.repository.*;
-import com.olivia.demotest2.util.AliOSSUtils;
+import com.olivia.demotest2.utils.AliOSSUtils;
 import com.olivia.demotest2.dto.ActivityDetailsDTO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;

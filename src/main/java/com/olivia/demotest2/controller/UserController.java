@@ -1,11 +1,14 @@
 package com.olivia.demotest2.controller;
 
 import com.olivia.demotest2.Service.UserService;
-import com.olivia.demotest2.entity.Activity;
 import com.olivia.demotest2.entity.User;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import org.hibernate.query.Page;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -29,14 +32,10 @@ public class UserController {
     public ResponseEntity<User> getProfile(@RequestParam Long userId) {
         Optional<User> optionalUser = userService.getUserProfile(userId);
 
-        if (optionalUser.isPresent()) {
-            // If the user is found, return it with HTTP 200 OK
-            return ResponseEntity.ok(optionalUser.get());
-        } else {
-            // If the user is not found, return HTTP 404 Not Found with no body
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(null);
-        }
+        // If the user is found, return it with HTTP 200 OK
+        // If the user is not found, return HTTP 404 Not Found with no body
+        return optionalUser.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(null));
     }
 
     /**
@@ -90,6 +89,30 @@ public class UserController {
                 .orElseThrow(() -> new RuntimeException("用户不存在"));
 
         return ResponseEntity.ok(user);
+    }
+
+    /**
+     * 根据用户名模糊查询
+     * @param username
+     * @param page
+     * @param size
+     * @return
+     */
+    @GetMapping("/search/user")
+    @Operation(summary = "根据用户名模糊查询")
+    @ApiResponse(
+            responseCode = "200",
+            description = "查询成功",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = Page.class)
+            )
+    )
+    public ResponseEntity<Page<User>> searchUsers(@RequestParam @Parameter(description = "用户名") String username,
+                                                  @RequestParam(defaultValue = "0") @Parameter(description = "页码") int page,
+                                                  @RequestParam(defaultValue = "10") @Parameter(description = "每页数量") int size) {
+        Page<User> users = userService.searchUsers(username, page, size);
+        return ResponseEntity.ok(users);
     }
 
 

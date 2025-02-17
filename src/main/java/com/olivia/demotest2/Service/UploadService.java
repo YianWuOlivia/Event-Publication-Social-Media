@@ -5,7 +5,7 @@ import com.olivia.demotest2.Exception.UnauthorizedAccessException;
 import com.olivia.demotest2.entity.Tag;
 import com.olivia.demotest2.repository.TagRepository;
 import com.olivia.demotest2.repository.VideoRepository;
-import com.olivia.demotest2.util.AliOSSUtils;
+import com.olivia.demotest2.utils.AliOSSUtils;
 import com.olivia.demotest2.entity.Video;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
