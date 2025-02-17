@@ -20,6 +20,11 @@ public class User {
     @Schema(description = "用户唯一标识", example = "1")
     private Long id;
 
+//    用户唯一ID编号
+    @Column(nullable = false, unique = true)
+    @Schema(description = "用户ID编号", example = "123456789")
+    private String userID;
+
     @Column(nullable = false, unique = true)
     @Schema(description = "手机号", example = "12345678901")
     private String phoneNumber;

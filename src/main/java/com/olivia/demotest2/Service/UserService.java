@@ -5,6 +5,7 @@ import com.olivia.demotest2.entity.User;
 import com.olivia.demotest2.repository.ConversationRepository;
 import com.olivia.demotest2.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +23,10 @@ public class UserService {
     @Autowired
     private ConversationRepository conversationRepository;
 
+    @Autowired
+    private StringRedisTemplate redisTemplate;  //Redis配置
+    private static final String USER_ID_KEY = "user:id"; //Redis 中的自增键名
+
     public User register(String phoneNumber, String password) {
         if (userRepository.findByPhoneNumber(phoneNumber).isPresent()) {
             throw new RuntimeException("Phone number already registered.");
@@ -29,7 +34,16 @@ public class UserService {
         User user = new User();
         user.setPhoneNumber(phoneNumber);
         user.setPassword(password);  // 实际应用中需加密处理
+
+        //生成唯一的用户ID编号
+        String userID = generateUserId();
+        user.setUserID(userID);
         return userRepository.save(user);
+    }
+
+    public String generateUserId() {
+        Long userId = redisTemplate.opsForValue().increment(USER_ID_KEY, 1);
+        return "20250214"+String.format("%09d", userId);  //生成唯一的用户ID编号，固定长度9位
     }
 
     public Optional<User> login(String phoneNumber, String password) {
