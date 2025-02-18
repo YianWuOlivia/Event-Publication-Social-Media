@@ -47,7 +47,7 @@ public class ActivityController {
      * @return
      * @throws IOException
      */
-    @PostMapping
+    @PostMapping()
     public ResponseEntity<Activity> createActivity(
             @RequestPart(value = "activity", required = true) Activity activity,
             @RequestPart(value = "files", required = false) List<MultipartFile> files) throws IOException {

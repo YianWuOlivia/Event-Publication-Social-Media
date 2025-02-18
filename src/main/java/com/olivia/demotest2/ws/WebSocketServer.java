@@ -10,6 +10,8 @@ import com.olivia.demotest2.entity.ChatListItem;
 import com.olivia.demotest2.entity.ChatMessage;
 import com.olivia.demotest2.entity.Conversation;
 import com.olivia.demotest2.entity.GroupMember;
+import com.olivia.demotest2.response.InteractMessage;
+import com.olivia.demotest2.response.SystemMessage;
 import jakarta.servlet.http.HttpSession;
 import jakarta.websocket.*;
 import jakarta.websocket.server.PathParam;
@@ -35,9 +37,9 @@ import java.util.stream.Collectors;
 public class WebSocketServer {
 
     // 记录用户与 WebSocket 会话的映射
-    private static final ConcurrentHashMap<String, WebSocketServer> webSocketMap = new ConcurrentHashMap<>();
+    public static final ConcurrentHashMap<Long, WebSocketServer> webSocketMap = new ConcurrentHashMap<>();
 
-    private static final ConcurrentHashMap<Long, CopyOnWriteArrayList<WebSocketServer>> groupChatMap = new ConcurrentHashMap<>();
+    public static final ConcurrentHashMap<Long, CopyOnWriteArrayList<WebSocketServer>> groupChatMap = new ConcurrentHashMap<>();
 
 
     // 由于 @ServerEndpoint 不能使用 @Autowired，手动获取 Spring Bean
@@ -79,7 +81,7 @@ public class WebSocketServer {
         }
 
         // 将用户 ID 和当前 WebSocket 会话关联
-        webSocketMap.put(userId.toString(), this);
+        webSocketMap.put(userId, this);
         log.info("用户 {} 已连接，当前在线用户数：{}", userId, webSocketMap.size());
 
         // 获取用户所有关联群组（包括创建的和加入的）
@@ -177,9 +179,9 @@ public class WebSocketServer {
         List<Long> memberIds = groupMemberService.getGroupMemberIds(groupId);
 
         List<String> mentionedUsers = new ArrayList<>();
-
         // 检查是否艾特了谁
         String messageContent = chatMessage.getContent();
+
         // 检查是否艾特所有人
         boolean isMentionAll;
         if (messageContent.contains("@所有人")) {
@@ -205,7 +207,7 @@ public class WebSocketServer {
         }
 
         List<Long> mentionedUserIds;
-        if(isMentionAll == true){
+        if(isMentionAll){
             mentionedUserIds=memberIds;
         }else{
             mentionedUserIds=userService.findByNickNames(mentionedUsers);
@@ -246,7 +248,11 @@ public class WebSocketServer {
                             onlineMembers.stream()
                                     .filter(m -> m.userId.equals(memberId))
                                     .findFirst()
-                                    .ifPresent(m -> m.sendMessage("GROUP_CHAT", ChatListItem.fromGroupMember(groupMember)));
+                                    .ifPresent(m -> {
+                                        m.sendMessage("GROUP_CHATLISTITEM", ChatListItem.fromGroupMember(groupMember));
+                                        pushChatMessageToUser(chatMessage, memberId, "GROUP_CHATMESSAGE");
+                                    });
+
                         } else {
                             // 否则将消息保存为离线消息
                             saveGroupOfflineMessage(memberId, ChatListItem.fromGroupMember(groupMember));
@@ -296,8 +302,8 @@ public class WebSocketServer {
         chatService.saveMessage(chatMessage);
 
         //推送被撤回的消息
-        pushChatMessageToUser(chatMessage, chatMessage.getSender());
-        pushChatMessageToUser(chatMessage, chatMessage.getReceiver());
+        pushChatMessageToUser(chatMessage, chatMessage.getSender(),"RECALL");
+        pushChatMessageToUser(chatMessage, chatMessage.getReceiver(),"RECALL");
 
         //检查一下撤回的消息是不是最新消息
         Conversation conversation1 = conversationService.findByUserIdAndTargetId(chatMessage.getSender(), chatMessage.getReceiver());
@@ -318,12 +324,7 @@ public class WebSocketServer {
         }
     }
 
-    private void pushChatMessageToUser(ChatMessage chatMessage, Long userId) {
-        WebSocketServer webSocketServer = webSocketMap.get(userId.toString());
-        if (webSocketServer != null) {
-            webSocketServer.sendMessage("RECALL",chatMessage);
-        }
-    }
+
 
     /**
      * 处理删除消息
@@ -390,7 +391,8 @@ public class WebSocketServer {
         ChatListItem chatListItem= ChatListItem.fromConversation(conversation);
 
         // 推送给接收者
-        pushChatListItemToUser(receiverId, chatListItem,"CHAT");
+        pushChatListItemToUser(receiverId, chatListItem,"CHATLISTITEM");
+        pushChatMessageToUser(chatMessage, receiverId,"CHATMESSAGE");
     }
 
     /**
@@ -438,6 +440,19 @@ public class WebSocketServer {
     }
 
     /**
+     * 推送消息给指定用户
+     * @param chatMessage
+     * @param userId
+     * @param type
+     */
+    private void pushChatMessageToUser(ChatMessage chatMessage, Long userId,String type) {
+        WebSocketServer webSocketServer = webSocketMap.get(userId.toString());
+        if (webSocketServer != null) {
+            webSocketServer.sendMessage(type,chatMessage);
+        }
+    }
+
+    /**
      * 发送离线消息
      */
     private void sendOfflineMessages(Long userId) {
@@ -459,7 +474,7 @@ public class WebSocketServer {
         }
     }
 
-    private void sendMessage(String type, Object data) {
+    public void sendMessage(String type, Object data) {
         try {
             JSONObject json = new JSONObject();
             json.put("type", type);
@@ -470,16 +485,17 @@ public class WebSocketServer {
         }
     }
 
-    /**
-     * 发送对象给客户端
-     */
-    private void sendObject(String type, Object object) {
-        try {
-            ObjectMapper objectMapper = new ObjectMapper();
-            String jsonMessage = objectMapper.writeValueAsString(Map.of("type", type, "data", object.toString()));
-            this.session.getBasicRemote().sendText(jsonMessage);
-        } catch (IOException e) {
-            log.error("发送消息失败：{}", e.getMessage());
+    public static void sendSyetemMessage(Long userId, SystemMessage message) {
+        if(webSocketMap.containsKey(userId)){
+            WebSocketServer webSocketServer = webSocketMap.get(userId);
+            webSocketServer.sendMessage("SYSTEM",message);
+        }
+    }
+
+    public static void sendInteractMessage(Long userId, InteractMessage message) {
+        if(webSocketMap.containsKey(userId)){
+            WebSocketServer webSocketServer = webSocketMap.get(userId);
+            webSocketServer.sendMessage("SYSTEM",message);
         }
     }
 }

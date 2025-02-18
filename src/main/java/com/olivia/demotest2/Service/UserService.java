@@ -5,6 +5,9 @@ import com.olivia.demotest2.entity.User;
 import com.olivia.demotest2.repository.ConversationRepository;
 import com.olivia.demotest2.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -43,7 +46,7 @@ public class UserService {
 
     public String generateUserId() {
         Long userId = redisTemplate.opsForValue().increment(USER_ID_KEY, 1);
-        return "20250214"+String.format("%09d", userId);  //生成唯一的用户ID编号，固定长度9位
+        return String.format("%10d", userId);  //生成唯一的用户ID编号，固定长度9位
     }
 
     public Optional<User> login(String phoneNumber, String password) {
@@ -108,5 +111,13 @@ public class UserService {
 
     public List<Long> findByNickNames(List<String> mentionedUsers) {
         return userRepository.findUserIdsByNicknames(mentionedUsers);
+    }
+
+    public Page<User> searchUsers(String username, String userId,int page, int size) {
+        if(userId != null){
+            Optional<User> user = userRepository.findByUserID(userId);
+            return user.<Page<User>>map(value -> new PageImpl<>(List.of(value), Pageable.ofSize(size).withPage(page), 1)).orElseGet(() -> new PageImpl<>(List.of(), Pageable.ofSize(size).withPage(page), 0));
+        }
+        return userRepository.findByNicknameContaining(username, Pageable.ofSize(size).withPage(page));
     }
 }

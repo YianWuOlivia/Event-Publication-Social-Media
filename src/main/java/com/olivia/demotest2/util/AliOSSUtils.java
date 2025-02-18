@@ -1,4 +1,4 @@
-package com.olivia.demotest2.util;
+package com.olivia.demotest2.utils;
 
 import com.aliyun.oss.OSS;
 import com.aliyun.oss.OSSClientBuilder;
@@ -26,7 +26,7 @@ public class AliOSSUtils {
     private String bucketName;
 
     /**
-     * 实现上传图片到OSS
+     * 实现上传文件到OSS
      */
     public String upload(MultipartFile file) throws IOException {
         // 获取上传的文件的输入流

@@ -4,12 +4,15 @@ import com.olivia.demotest2.entity.Follow;
 import com.olivia.demotest2.entity.User;
 import com.olivia.demotest2.repository.FollowRepository;
 import com.olivia.demotest2.repository.UserRepository;
+import com.olivia.demotest2.response.InteractMessage;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+
+import static com.olivia.demotest2.ws.WebSocketServer.sendInteractMessage;
 
 @Service
 public class FollowService {
@@ -41,6 +44,13 @@ public class FollowService {
 
         followedUser.setFollowersCount(followedUser.getFollowersCount() + 1);
         userRepository.save(follower);
+
+        //推送消息给被关注的人
+        InteractMessage interactMessage = new InteractMessage();
+        interactMessage.setName(follower.getNickname());
+        interactMessage.setImageUrl(follower.getAvatarUrl());
+        interactMessage.setContent("关注了你");
+        sendInteractMessage(followedUserId,interactMessage);
     }
 
     // Unfollow a user

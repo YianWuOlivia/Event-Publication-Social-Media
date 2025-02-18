@@ -1,7 +1,8 @@
 package com.olivia.demotest2.controller;
 
 import com.olivia.demotest2.Service.UploadService;
-import com.olivia.demotest2.util.JwtTokenProvider;
+import com.olivia.demotest2.utils.AliOSSUtils;
+import com.olivia.demotest2.utils.JwtTokenProvider;
 import com.olivia.demotest2.entity.Video;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -21,7 +22,7 @@ import java.util.List;
 
 @Slf4j
 @RestController
-@Tag(name = "UploadController", description = "视频上传/修改接口")
+@Tag(name = "UploadController", description = "文件上传/修改接口")
 @RequestMapping("/upload")
 public class UploadController {
     @Autowired
@@ -30,8 +31,11 @@ public class UploadController {
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
 
+    @Autowired
+    private AliOSSUtils aliOSSUtils;
+
     /**
-     * 上传文件
+     * 上传视频
      * @param filename
      * @param description
      * @param tagNames
@@ -198,5 +202,15 @@ public class UploadController {
 
         // Return no content response
         return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "聊天模块用于上传多媒体")
+    @ApiResponse(responseCode = "200", description = "成功上传并返回访问url",
+            content = @Content(mediaType = "application/json",
+                    schema = @Schema(implementation = String.class)))  // 返回的是文件的访问URL，类型为String
+    @PostMapping("/file")
+    public String uploadFile(@RequestParam("file") @Parameter(description = "文件") MultipartFile file) throws IOException {
+        // 调用工具类的上传方法
+        return aliOSSUtils.upload(file);  // 返回文件的访问URL
     }
 }

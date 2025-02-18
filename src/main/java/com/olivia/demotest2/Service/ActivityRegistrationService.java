@@ -2,12 +2,17 @@ package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.entity.*;
 import com.olivia.demotest2.repository.*;
+import com.olivia.demotest2.response.SystemMessage;
+import com.olivia.demotest2.ws.WebSocketServer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+
+import static com.olivia.demotest2.ws.WebSocketServer.sendSyetemMessage;
+import static com.olivia.demotest2.ws.WebSocketServer.webSocketMap;
 
 @Service
 public class ActivityRegistrationService {
@@ -29,6 +34,9 @@ public class ActivityRegistrationService {
 
     @Autowired
     private GroupMemberRepository groupMemberRepository;
+
+    @Autowired
+    private UserService userService;
 
     // 用户报名活动
     public String registerActivity(Long userId, Long activityId, String phone, String name) {
@@ -73,6 +81,21 @@ public class ActivityRegistrationService {
 
                 userBehaviorService.logUserInteraction(userId, activityId, "register", "Activity");
 
+                //推送消息给用户本人
+                SystemMessage systemMessage = new SystemMessage();
+                systemMessage.setName(activity.getTitle());
+                systemMessage.setImageUrl(activity.getImages().get(0));
+                systemMessage.setContent("您已成功报名"+activity.getTitle());
+                sendSyetemMessage(userId,systemMessage);
+
+                //推送消息给活动发起人
+                SystemMessage systemMessage1 = new SystemMessage();
+                User user = userService.getUserById(userId).get();
+                systemMessage1.setName(user.getNickname());
+                systemMessage1.setImageUrl(user.getAvatarUrl());
+                systemMessage1.setContent("报名了您发布的"+activity.getTitle()+"活动");
+                sendSyetemMessage(activity.getCreatorId(),systemMessage1);
+
                 return "报名成功！您的订单号为：" + registration.getId() + " 请妥善保管！"; // Return success message for re-registration
             }
         } else {
@@ -100,9 +123,26 @@ public class ActivityRegistrationService {
 
             userBehaviorService.logUserInteraction(userId, activityId, "register", "Activity");
 
+            //推送消息给用户本人
+            SystemMessage systemMessage = new SystemMessage();
+            systemMessage.setName(activity.getTitle());
+            systemMessage.setImageUrl(activity.getImages().get(0));
+            systemMessage.setContent("您已成功报名"+activity.getTitle());
+            sendSyetemMessage(userId,systemMessage);
+
+            //推送消息给活动发起人
+            SystemMessage systemMessage1 = new SystemMessage();
+            User user = userService.getUserById(userId).get();
+            systemMessage1.setName(user.getNickname());
+            systemMessage1.setImageUrl(user.getAvatarUrl());
+            systemMessage1.setContent("报名了您发布的"+activity.getTitle()+"活动");
+            sendSyetemMessage(activity.getCreatorId(),systemMessage1);
+
             return "报名成功！您的订单号为：" + registration.getId() + " 请妥善保管！"; // Return success message for new registration
         }
     }
+
+
 //    public void registerActivity(Long userId, Long activityId) {
 //        Activity activity = activityRepository.findById(activityId)
 //                .orElseThrow(() -> new RuntimeException("活动不存在"));
@@ -198,6 +238,21 @@ public class ActivityRegistrationService {
             if (groupChat != null) {
                 groupMemberRepository.deleteByUserIdAndGroupChat(userId, groupChat);
             }
+
+            //推送消息给用户本人
+            SystemMessage systemMessage = new SystemMessage();
+            systemMessage.setName(activity.getTitle());
+            systemMessage.setImageUrl(activity.getImages().get(0));
+            systemMessage.setContent("您已取消参加"+activity.getTitle());
+            sendSyetemMessage(userId,systemMessage);
+
+            //推送消息给活动发起人
+            SystemMessage systemMessage2 = new SystemMessage();
+            User user = userService.getUserById(userId).get();
+            systemMessage2.setName(user.getNickname());
+            systemMessage2.setImageUrl(user.getAvatarUrl());
+            systemMessage2.setContent("取消报名你发布的"+activity.getTitle()+"活动");
+            sendSyetemMessage(activity.getCreatorId(),systemMessage2);
 
             // Find the interaction log by userId, contentId, and interactionType
             Optional<UserBehaviorLog> logEntry = userBehaviorLogRepository.findByUserIdAndContentIdAndInteractionTypeAndContentType(userId, activity.getId(), "register", "Activity");

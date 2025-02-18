@@ -1,13 +1,17 @@
 package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.entity.Comment;
+import com.olivia.demotest2.entity.User;
 import com.olivia.demotest2.repository.CommentRepository;
+import com.olivia.demotest2.response.InteractMessage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+
+import static com.olivia.demotest2.ws.WebSocketServer.sendInteractMessage;
 
 @Service
 public class CommentService {
@@ -16,6 +20,8 @@ public class CommentService {
 
     @Autowired
     private UserBehaviorService userBehaviorService;
+    @Autowired
+    private UserService userService;
 
     //Delete a comment by its ID
     public void deleteComment(Long id) {
@@ -30,6 +36,15 @@ public class CommentService {
         Long userId = comment.getUserId();
         String contentType = comment.getContentType();
         userBehaviorService.logUserInteraction(userId, postId, "comment", contentType);
+
+        //推送给被评论的人
+        InteractMessage interactMessage = new InteractMessage();
+        User user = userService.getUserById(userId).get();
+        interactMessage.setName(user.getNickname());
+        interactMessage.setImageUrl(user.getAvatarUrl());
+        interactMessage.setContent("评论了你发布的"+comment.getContentType());
+        sendInteractMessage(userId,interactMessage);
+
         return commentRepository.save(comment);
     }
 
@@ -68,6 +83,15 @@ public class CommentService {
 
         comment.setLikeCount(comment.getLikeCount() + 1);
         commentRepository.save(comment);
+
+        //推送消息给发布评论的人
+        InteractMessage interactMessage = new InteractMessage();
+        User user = userService.getUserById(comment.getUserId()).get();
+        interactMessage.setName(user.getNickname());
+        interactMessage.setImageUrl(user.getAvatarUrl());
+        interactMessage.setContent("赞了你的评论");
+        sendInteractMessage(comment.getUserId(),interactMessage);
+
         return "Comment liked successfully"; // Success message
     }
 

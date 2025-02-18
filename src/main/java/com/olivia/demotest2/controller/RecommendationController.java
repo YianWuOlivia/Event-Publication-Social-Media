@@ -4,7 +4,7 @@ import com.olivia.demotest2.entity.Activity;
 import com.olivia.demotest2.entity.Post;
 import com.olivia.demotest2.Service.RecommendationService;
 import com.olivia.demotest2.Service.UserBehaviorService;
-import com.olivia.demotest2.util.JwtTokenProvider;
+import com.olivia.demotest2.utils.JwtTokenProvider;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;

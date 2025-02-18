@@ -57,10 +57,25 @@ public class GroupMember {
     @Schema(description = "最新消息时间")
     private Long lastMessageTimestamp;
 
-    //最后已读消息时间戳
     @Column(name = "last_read_timestamp")
     @Schema(description = "最后已读消息时间戳", example = "1707052800000")
     private Long lastReadTimestamp;
+
+    @Column(name = "created_timestamp")
+    @Schema(description = "创建时间戳")
+    private Long createdTimestamp;
+
+    @Column(name = "is_top")
+    @Schema(description = "是否置顶", example = "true")
+    private Boolean isTop = false;
+
+    @Column(name = "deleted")
+    @Schema(description = "是否删除", example = "false")
+    private Boolean deleted = false;
+
+    @Column(name = "group_remark")
+    @Schema(description = "群聊备注")
+    private String groupRemark;
 
     @PrePersist
     public void prePersist() {

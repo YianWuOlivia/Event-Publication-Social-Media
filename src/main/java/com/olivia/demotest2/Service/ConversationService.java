@@ -83,6 +83,8 @@ public class ConversationService {
             conversation.setLastMessageTimestamp(null);
             conversation.setUnreadCount(0);
             conversation.setDeleted(false);
+            conversation.setCreatedTimestamp(System.currentTimeMillis());
+            conversation.setRelationType(followService.areMutualFriends(userId,targetId) ? "FRIEND" : "STRANGER");
 
             //检查一下是不是好友会话
             if(followService.areMutualFriends(userId, targetId)){
@@ -102,4 +104,11 @@ public class ConversationService {
         return conversation;
     }
 
+    public Conversation findById(Long id) {
+        return conversationRepository.findById(id).orElse(null);
+    }
+
+    public void save(Conversation conversation) {
+        conversationRepository.save(conversation);
+    }
 }

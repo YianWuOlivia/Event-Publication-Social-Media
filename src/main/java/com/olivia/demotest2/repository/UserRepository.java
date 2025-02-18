@@ -25,5 +25,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Query("SELECT u.id FROM User u WHERE u.nickname IN :nicknames")
     List<Long> findUserIdsByNicknames(List<String> nicknames);
+
+    Optional<User> findByUserID(String userId);
 }
 

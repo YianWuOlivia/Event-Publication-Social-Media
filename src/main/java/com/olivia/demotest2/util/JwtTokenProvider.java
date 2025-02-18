@@ -1,4 +1,4 @@
-package com.olivia.demotest2.util;
+package com.olivia.demotest2.utils;
 
 import com.olivia.demotest2.entity.User;
 import io.jsonwebtoken.Claims;
