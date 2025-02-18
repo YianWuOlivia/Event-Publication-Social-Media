@@ -1,10 +1,8 @@
 package com.olivia.demotest2.controller;
 
+import com.olivia.demotest2.Service.*;
+import com.olivia.demotest2.dto.UserRelationshipDTO;
 import com.olivia.demotest2.entity.HotSearch;
-import com.olivia.demotest2.Service.HotSearchService;
-import com.olivia.demotest2.Service.SearchRecService;
-import com.olivia.demotest2.Service.SearchService;
-import com.olivia.demotest2.Service.UserSearchHistoryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -36,11 +34,23 @@ public class SearchController {
     @Autowired
     private SearchRecService searchRecService;
 
+    @Autowired
+    private UserRelationshipService userRelationshipService;
+
+//    将返回的 UserRelationshipDTO 对象返回给前端。
+    @GetMapping("/relationship")
+    public UserRelationshipDTO getRelationship(@RequestParam Long currentUserId, @RequestParam Long targetUserId) {
+        return userRelationshipService.getRelationship(currentUserId, targetUserId);
+    }
+
     /**
-     * 搜索
-     * @param userId
-     * @param keyword
-     * @return
+     * 搜索接口
+     *
+     * @param userId 当前用户ID
+     * @param keyword 搜索关键字
+     * @param page 页码
+     * @param size 每页大小
+     * @return 返回搜索结果和关系字段
      */
     @PostMapping
     @Operation(
@@ -75,9 +85,11 @@ public class SearchController {
         hotSearchService.incrementSearchCount(keyword);
 
         // 调用服务方法进行搜索
-        Map<String, Object> searchResults = searchService.search(keyword, page, size);
+        Map<String, Object> searchResults = searchService.search( keyword, userId, page, size);
         return ResponseEntity.ok(searchResults);
+
     }
+
 
 
     /**

@@ -28,13 +28,18 @@ public class SearchService {
     private ActivityRepository activityRepository;
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private UserRelationshipService userRelationshipService; // 用来获取用户与当前用户之间的关系
+
+
 //    @Autowired
 //    private CircleRepository circleRepository;
 
     /**
      * 根据搜索词查询活动、用户和圈子
      */
-    public Map<String, Object> search(String query, int page, int size) {
+    public Map<String, Object> search(String query,Long currentUserId, int page, int size) {
         Map<String, Object> searchResults = new HashMap<>();
         Pageable pageable = PageRequest.of(page, size);
 
@@ -42,9 +47,19 @@ public class SearchService {
         Page<Activity> activities = activityRepository.findByTitleContaining(query, pageable);
         searchResults.put("activities", activities);
 
-        // 搜索用户
-        Page<User> Users = userRepository.findByNicknameContaining(query, pageable);
-        searchResults.put("users", Users);
+        // 搜索用户并为每个用户添加与当前用户的关系
+//        Page<User> Users = userRepository.findByNicknameContaining(query, pageable);
+//        searchResults.put("users", Users);
+
+        Page<User> users = userRepository.findByNicknameContaining(query, pageable);
+        List<Map<String, Object>> usersWithRelationship = users.stream().map(user -> {
+            Map<String, Object> userMap = new HashMap<>();
+            userMap.put("id", user.getId());
+            userMap.put("nickname", user.getNickname());
+            userMap.put("relationship", userRelationshipService.getRelationship(currentUserId,user.getId())); // 添加关系字段
+            return userMap;
+        }).collect(Collectors.toList());
+        searchResults.put("users", usersWithRelationship);
 
         Page<PostWithUserDTO> posts = postRepository.findByTitleContaining(query, pageable);
         searchResults.put("posts", posts);
