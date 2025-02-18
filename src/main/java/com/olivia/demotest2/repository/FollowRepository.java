@@ -26,6 +26,11 @@ public interface FollowRepository extends JpaRepository<Follow, Long> {
             "AND EXISTS (SELECT 1 FROM Follow f2 WHERE f2.follower.id = :targetId AND f2.followedUser.id = :userId)")
     boolean areMutualFriends(@Param("userId") Long userId, @Param("targetId") Long targetId);
 
+
+    // 计算某个用户的粉丝数量
+    @Query("SELECT COUNT(f) FROM Follow f WHERE f.followedUser.id = :userId")
+    int countByFollowedUserId(@Param("userId") Long userId);
+
     // 查找当前用户是否已关注某个用户
     boolean existsByFollowerIdAndFollowedUserId(Long followerId, Long followedUserId);
 

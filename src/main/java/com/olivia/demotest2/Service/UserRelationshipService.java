@@ -2,6 +2,7 @@ package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.dto.UserRelationshipDTO;
 import com.olivia.demotest2.repository.FollowRepository;
+import com.olivia.demotest2.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -15,6 +16,9 @@ public class UserRelationshipService {
 
     @Autowired
     private FollowRepository followRepository;
+
+    @Autowired
+    private UserRepository userRepository;  //获取用户信息
 
     /**
      * 获取当前用户与目标用户的关系
@@ -48,7 +52,18 @@ public class UserRelationshipService {
             }
         }
 
+        // 获取目标用户的头像
+        String avatar = userRepository.findById(targetUserId)
+                .map(user -> user.getAvatarUrl())
+                .orElse("default-avatar-url");  // 如果用户不存在，返回默认头像
+
+        String nickname = userRepository.findById(targetUserId)
+                .map(user -> user.getNickname())  // 假设 User 实体中有 getNickname 方法
+                .orElse("Unknown");  // 如果用户不存在，返回 "Unknown"
+
+        int followerCount = followRepository.countByFollowedUserId(targetUserId);  // 获取粉丝数量
+
         // 创建并返回 UserRelationshipDTO 对象
-        return new UserRelationshipDTO(currentUserId, targetUserId, relationshipStatus);
+        return new UserRelationshipDTO(currentUserId, targetUserId, relationshipStatus,avatar, nickname, followerCount);
     }
 }

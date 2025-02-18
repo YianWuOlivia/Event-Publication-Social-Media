@@ -5,11 +5,21 @@ public class UserRelationshipDTO {
     private Long targetUserId;
     private String relationship;
 
+    private String avatarUrl; //头像
+
+    private String nickname;
+    private int followersCount;  //粉丝数
+
     // 构造方法、getter和setter
-    public UserRelationshipDTO(Long currentUserId, Long targetUserId, String relationship) {
+
+
+    public UserRelationshipDTO(Long currentUserId, Long targetUserId, String relationship, String avatarUrl, String nickname, int followersCount) {
         this.currentUserId = currentUserId;
         this.targetUserId = targetUserId;
         this.relationship = relationship;
+        this.avatarUrl = avatarUrl;
+        this.nickname = nickname;
+        this.followersCount = followersCount;
     }
 
     public Long getCurrentUserId() {
@@ -34,5 +44,27 @@ public class UserRelationshipDTO {
 
     public void setRelationship(String relationship) {
         this.relationship = relationship;
+    }
+    public String getAvatarUrl() {
+        return avatarUrl;
+    }
+    public void setAvatarUrl(String avatarUrl) {
+        this.avatarUrl = avatarUrl;
+    }
+
+    public String getNickname() {
+        return nickname;
+    }
+
+    public void setNickname(String nickname) {
+        this.nickname = nickname;
+    }
+
+    public int getFollowersCount() {
+        return followersCount;
+    }
+
+    public void setFollowersCount(int followersCount) {
+        this.followersCount = followersCount;
     }
 }
