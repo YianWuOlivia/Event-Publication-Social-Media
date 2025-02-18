@@ -92,14 +92,14 @@ public class UserController {
     }
 
     /**
-     * 根据用户名模糊查询
+     * 根据用户名模糊查询或者根据用户ID唯一查询
      * @param username
      * @param page
      * @param size
      * @return
      */
     @GetMapping("/search/user")
-    @Operation(summary = "根据用户名模糊查询")
+    @Operation(summary = "根据用户名模糊查询或账户ID唯一匹配")
     @ApiResponse(
             responseCode = "200",
             description = "查询成功",
@@ -108,10 +108,14 @@ public class UserController {
                     schema = @Schema(implementation = Page.class)
             )
     )
-    public ResponseEntity<Page<User>> searchUsers(@RequestParam @Parameter(description = "用户名") String username,
+    public ResponseEntity<Page<User>> searchUsers(@RequestParam(required = false) @Parameter(description = "用户名") String username,
+                                                  @RequestParam(required = false) @Parameter(description = "用户唯一ID")String userId,
                                                   @RequestParam(defaultValue = "0") @Parameter(description = "页码") int page,
                                                   @RequestParam(defaultValue = "10") @Parameter(description = "每页数量") int size) {
-        Page<User> users = userService.searchUsers(username, page, size);
+        if(userId == null && username == null){
+            throw new RuntimeException("请输入用户名或账号");
+        }
+        Page<User> users = userService.searchUsers(username,userId, page, size);
         return ResponseEntity.ok(users);
     }
 

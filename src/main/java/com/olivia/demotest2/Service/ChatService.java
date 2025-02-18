@@ -32,9 +32,8 @@ public class ChatService {
      */
     public List<ChatMessage> getChatHistory(Long userId, Long contactId) {
         // 查询历史记录（假设 sender 和 receiver 都匹配）
-        List<ChatMessage> messages = chatMessageRepository.findChatMessages(userId, contactId);
 
-        return messages;
+        return chatMessageRepository.findChatMessages(userId, contactId);
     }
 
     public ChatMessageResponse getPrivateChatMessages(Long userId, Long contactId, String scrollDirection,boolean isFirstEnter,Long cursor) {

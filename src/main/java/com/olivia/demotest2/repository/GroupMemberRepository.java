@@ -34,4 +34,6 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
     GroupMember findByUserIdAndGroupChatId(Long userId, Long groupId);
 
     Page<GroupMember> findByGroupChatIdAndNicknameContaining(Long groupId, String keyword, Pageable pageable);
+
+    List<GroupMember> findByGroupChat(GroupChat groupChat);
 }

@@ -3,6 +3,7 @@ package com.olivia.demotest2.controller;
 import com.olivia.demotest2.entity.ActivityRegistration;
 import com.olivia.demotest2.Service.ActivityRegistrationService;
 import com.olivia.demotest2.entity.Conversation;
+import com.olivia.demotest2.ws.WebSocketServer;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -16,12 +17,14 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+
 @RestController
 @RequestMapping("/registrations")
 public class ActivityRegistrationController {
 
     @Autowired
     private ActivityRegistrationService registrationService;
+
 
     // 用户报名活动 (User registers for an activity)
 

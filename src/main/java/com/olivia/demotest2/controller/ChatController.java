@@ -23,6 +23,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 @RestController
 @RequestMapping("/api/chat")
@@ -247,7 +248,14 @@ public class ChatController {
         return Result.success(groupMember);
     }
 
-    //分页搜索查询所有群成员列表以及总数
+    /**
+     * 分页搜索查询所有群成员列表以及总数
+     * @param groupId
+     * @param pageNum
+     * @param pageSize
+     * @param keyword
+     * @return
+     */
     @GetMapping("/group/member/list")
     @Operation(summary = "分页搜索查询所有群成员列表以及总数")
     @ApiResponse(responseCode = "200", description = "成功返回群成员列表以及总数",
@@ -259,6 +267,27 @@ public class ChatController {
                                                        @RequestParam(required = false) @Parameter(description = "搜索关键词") String keyword) {
         Page<GroupMember> groupMemberPage = groupMemberService.getGroupMemberList(groupId, pageNum, pageSize, keyword);
         return Result.success(groupMemberPage);
+    }
+
+    //删除群聊的历史聊天记录
+    @PostMapping("/group/delete/history")
+    @Operation(summary = "删除群聊的历史聊天记录")
+    @ApiResponse(responseCode = "200", description = "成功返回群聊备注",
+            content = @Content(mediaType = "application/json",
+                    schema = @Schema(implementation = GroupMember.class)))
+    public Result<String> deleteGroupHistory(@RequestParam @Parameter(description = "群聊ID") Long groupId) {
+        List<ChatMessage> chatMessages = chatService.getChatHistory(groupId, BaseContext.getCurrentId());
+        CompletableFuture.runAsync(() -> {
+            for (ChatMessage chatMessage : chatMessages) {
+                if(chatMessage.getSender().equals(BaseContext.getCurrentId())){
+                    chatMessage.setSenderDeleted(true);
+                }else if(chatMessage.getReceiver().equals(BaseContext.getCurrentId())) {
+                    chatMessage.setReceiverDeleted(true);
+                }
+                chatService.saveMessage(chatMessage);
+            }
+        });
+        return Result.success("删除成功");
     }
 
 }

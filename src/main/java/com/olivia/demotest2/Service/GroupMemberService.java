@@ -1,6 +1,7 @@
 package com.olivia.demotest2.Service;
 
 
+import com.olivia.demotest2.entity.GroupChat;
 import com.olivia.demotest2.entity.GroupMember;
 import com.olivia.demotest2.repository.GroupMemberRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,5 +48,9 @@ public class GroupMemberService {
 
     public Page<GroupMember> getGroupMemberList(Long groupId, Integer pageNum, Integer pageSize, String keyword) {
         return groupMemberRepository.findByGroupChatIdAndNicknameContaining(groupId, keyword, Pageable.ofSize(pageSize).withPage(pageNum));
+    }
+
+    public void deleteByGroupChat(GroupChat groupChat) {
+        groupMemberRepository.deleteByGroupChat(groupChat);
     }
 }

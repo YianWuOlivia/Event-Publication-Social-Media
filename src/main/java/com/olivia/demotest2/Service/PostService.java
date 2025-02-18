@@ -9,6 +9,7 @@ import com.olivia.demotest2.repository.CommentRepository;
 import com.olivia.demotest2.repository.PostRepository;
 import com.olivia.demotest2.repository.UserBehaviorLogRepository;
 import com.olivia.demotest2.repository.UserRepository;
+import com.olivia.demotest2.response.InteractMessage;
 import com.olivia.demotest2.utils.AliOSSUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -22,6 +23,8 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static com.olivia.demotest2.ws.WebSocketServer.sendInteractMessage;
 
 @Service
 public class PostService {
@@ -133,6 +136,14 @@ public Post createPost(Post post, List<MultipartFile> files) throws IOException 
         Post post = getPostById(postId);
         post.setLikes(post.getLikes() + 1);
         postRepository.save(post);
+
+        //推送互动消息给帖子作者
+        InteractMessage interactMessage = new InteractMessage();
+        User user = userRepository.findById(BaseContext.getCurrentId()).get();
+        interactMessage.setName(user.getNickname());
+        interactMessage.setImageUrl(user.getAvatarUrl());
+        interactMessage.setContent("点赞了你发布的"+post.getTitle()+"帖子");
+        sendInteractMessage(post.getUserId(),interactMessage);
     }
 
     @Transactional
@@ -194,6 +205,14 @@ public Post createPost(Post post, List<MultipartFile> files) throws IOException 
 
             // Save the updated post back to the database
             postRepository.save(post);
+
+            //推送互动消息给帖子作者
+            InteractMessage interactMessage = new InteractMessage();
+            User user = userRepository.findById(BaseContext.getCurrentId()).get();
+            interactMessage.setName(user.getNickname());
+            interactMessage.setImageUrl(user.getAvatarUrl());
+            interactMessage.setContent("收藏了你发布的"+post.getTitle()+"帖子");
+            sendInteractMessage(post.getUserId(),interactMessage);
         } else {
             throw new IllegalArgumentException("Post not found with id: " + postId);
         }

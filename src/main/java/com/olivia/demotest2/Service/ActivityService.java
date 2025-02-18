@@ -1,7 +1,10 @@
 package com.olivia.demotest2.Service;
 
+import com.olivia.demotest2.common.BaseContext;
 import com.olivia.demotest2.entity.*;
 import com.olivia.demotest2.repository.*;
+import com.olivia.demotest2.response.InteractMessage;
+import com.olivia.demotest2.response.SystemMessage;
 import com.olivia.demotest2.utils.AliOSSUtils;
 import com.olivia.demotest2.dto.ActivityDetailsDTO;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +24,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
+
+import static com.olivia.demotest2.ws.WebSocketServer.sendInteractMessage;
+import static com.olivia.demotest2.ws.WebSocketServer.sendSyetemMessage;
 
 @Service
 public class ActivityService {
@@ -48,7 +55,9 @@ public class ActivityService {
     private GroupChatRepository groupChatRepository;
 
     @Autowired
-    private GroupMemberRepository groupMemberRepository;
+    private GroupMemberService groupMemberService;
+    @Autowired
+    private UserService userService;
 
     // 发布新活动
     public Activity createActivity(Activity activity, List<MultipartFile> files) throws IOException {
@@ -78,7 +87,7 @@ public class ActivityService {
         groupMember.setJoinedTime(LocalDateTime.now());
         groupMember.setNickname(groupChat.getGroupName());
         groupMember.setAvatar(groupChat.getGroupAvatar());
-        groupMemberRepository.save(groupMember);
+        groupMemberService.save(groupMember);
 
         return activityRepository.save(activity);
     }
@@ -133,10 +142,28 @@ public class ActivityService {
         GroupChat groupChat = groupChatRepository.findByActivityId(activityId);
         if (groupChat != null) {
             // 先删除所有群成员
-            groupMemberRepository.deleteByGroupChat(groupChat);
+            groupMemberService.deleteByGroupChat(groupChat);
             // 再删除群聊
             groupChatRepository.delete(groupChat);
         }
+
+        SystemMessage systemMessage = new SystemMessage();
+        systemMessage.setName(activity.getTitle());
+        systemMessage.setImageUrl(activity.getImages().get(0));
+        systemMessage.setContent("活动已被取消");
+        //查找所有群成员
+        assert groupChat != null;
+        List<Long> memberIds = groupMemberService.getGroupMemberIds(groupChat.getId());
+        //推送消息
+        CompletableFuture.runAsync(()->{
+            for (Long memberId : memberIds) {
+                Optional<User> optionalUser = userRepository.findById(memberId);
+                if (optionalUser.isPresent()) {
+                    User user = optionalUser.get();
+                    sendSyetemMessage(user.getId(), systemMessage);
+                }
+            }
+        });
 
         return "活动已成功取消"; // Success message
     }
@@ -203,6 +230,15 @@ public class ActivityService {
                 activity.setCollects(activity.getCollects() + 1);
                 // Save the updated post back to the database
                 activityRepository.save(activity);
+
+                //推送互动消息给活动发起人
+                InteractMessage interactMessage = new InteractMessage();
+                User user = userService.getUserById(userId).get();
+                interactMessage.setName(user.getNickname());
+                interactMessage.setImageUrl(user.getAvatarUrl());
+                interactMessage.setContent("收藏了你发布的"+activity.getTitle()+"活动");
+                sendInteractMessage(activity.getCreatorId(),interactMessage);
+
                 return "活动收藏成功！";
             }
         } else {
@@ -234,6 +270,15 @@ public class ActivityService {
                     activity.setCollects(activity.getCollects() - 1);
                     // Save the updated activity back to the database
                     activityRepository.save(activity);
+
+                    //推送互动消息给活动发起人
+                    InteractMessage interactMessage = new InteractMessage();
+                    User user = userService.getUserById(userId).get();
+                    interactMessage.setName(user.getNickname());
+                    interactMessage.setImageUrl(user.getAvatarUrl());
+                    interactMessage.setContent("取消收藏了你发布的"+activity.getTitle()+"活动");
+                    sendInteractMessage(activity.getCreatorId(),interactMessage);
+
                     return "活动取消收藏成功！";
                 } else {
                     return "此活动当前没有收藏！";
@@ -275,6 +320,14 @@ public class ActivityService {
         Activity activity = getActivityById(activityId);
         activity.setViews(activity.getLikes() + 1);
         activityRepository.save(activity);
+
+        //推送互动消息给活动发起人
+        InteractMessage interactMessage = new InteractMessage();
+        User user = userService.getUserById(BaseContext.getCurrentId()).get();
+        interactMessage.setName(user.getNickname());
+        interactMessage.setImageUrl(user.getAvatarUrl());
+        interactMessage.setContent("点赞了你发布的"+activity.getTitle()+"活动");
+        sendInteractMessage(activity.getCreatorId(),interactMessage);
     }
 
 //    public List<Activity> filterEvents(String bigCategory, String category, String city, LocalDate startDate, LocalDate endDate,
