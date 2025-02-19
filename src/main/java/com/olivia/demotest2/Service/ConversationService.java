@@ -111,4 +111,12 @@ public class ConversationService {
     public void save(Conversation conversation) {
         conversationRepository.save(conversation);
     }
+
+    public void clearUnreadCount(Long currentId) {
+        List<Conversation> conversations = conversationRepository.findByUserIdAndDeletedFalseOrderByLastMessageTimestampDesc(currentId);
+        for (Conversation conversation : conversations) {
+            conversation.setUnreadCount(0);
+            conversationRepository.save(conversation);
+        }
+    }
 }

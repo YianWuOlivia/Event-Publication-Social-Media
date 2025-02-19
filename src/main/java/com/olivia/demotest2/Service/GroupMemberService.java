@@ -53,4 +53,12 @@ public class GroupMemberService {
     public void deleteByGroupChat(GroupChat groupChat) {
         groupMemberRepository.deleteByGroupChat(groupChat);
     }
+
+    public void clearUnreadCount(Long currentId) {
+        List<GroupMember> groupMembers = groupMemberRepository.findByUserIdAndDeletedFalse(currentId);
+        for (GroupMember groupMember : groupMembers) {
+            groupMember.setUnreadCount(0);
+            groupMemberRepository.save(groupMember);
+        }
+    }
 }

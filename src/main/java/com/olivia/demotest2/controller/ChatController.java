@@ -290,4 +290,64 @@ public class ChatController {
         return Result.success("删除成功");
     }
 
+
+    /**
+     * 一键清除未读消息红点
+     */
+    @PostMapping("/clear/unread")
+    @Operation(summary = "一键清除未读消息红点")
+    public void clearUnreadCount() {
+        conversationService.clearUnreadCount(BaseContext.getCurrentId());
+        groupMemberService.clearUnreadCount(BaseContext.getCurrentId());
+    }
+
+    /**
+     * 私聊开启或关闭免打扰
+     * @param conversationId
+     * @param isDisturb
+     * @return
+     */
+    @PostMapping("/private/disturb")
+    @Operation(summary = "设置私聊为免打扰")
+    public Result<String> setPrivateDisturb(@RequestParam @Parameter(description = "会话ID") Long conversationId,
+                                            @RequestParam @Parameter(description = "是否免打扰")Boolean isDisturb) {
+        Conversation conversation = conversationService.findById(conversationId);
+        conversation.setIsDisturb(isDisturb);
+        conversationService.saveConversation(conversation);
+        return Result.success("设置成功");
+    }
+
+
+    /**
+     * 群聊开启或关闭免打扰
+     * @param groupMemberId
+     * @param isDisturb
+     * @return
+     */
+    @PostMapping("/group/disturb")
+    @Operation(summary = "设置群聊为免打扰")
+    public Result<String> setGroupDisturb(@RequestParam @Parameter(description = "群聊ID") Long groupMemberId,
+                                          @RequestParam @Parameter(description = "是否免打扰")Boolean isDisturb) {
+        GroupMember groupMember = groupMemberService.findById(groupMemberId);
+        groupMember.setIsDisturb(isDisturb);
+        groupMemberService.save(groupMember);
+        return Result.success("设置成功");
+    }
+
+    /**
+     * 设置群聊打开或关闭屏蔽
+     * @param groupMemberId
+     * @param isBlocked
+     * @return
+     */
+    @PostMapping("/group/block")
+    @Operation(summary = "设置群聊为屏蔽")
+    public Result<String> setGroupBlock(@RequestParam @Parameter(description = "群聊ID") Long groupMemberId,
+                                        @RequestParam @Parameter(description = "是否屏蔽")Boolean isBlocked) {
+        GroupMember groupMember = groupMemberService.findById(groupMemberId);
+        groupMember.setIsBlocked(isBlocked);
+        groupMemberService.save(groupMember);
+        return Result.success("设置成功");
+    }
+
 }
