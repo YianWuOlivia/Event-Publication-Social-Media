@@ -44,11 +44,11 @@ public class UserRelationshipService {
             if (isFollowing && isFollowed) {
                 relationshipStatus = "互相关注";  // 如果两个用户互相关注
             } else if (isFollowing) {
-                relationshipStatus = "已关注";  // 当前用户关注了目标用户
+                relationshipStatus = "已关注";  // 当前用户关注了目标用户（我关注了别人，别人没有关注我）
             } else if (isFollowed) {
-                relationshipStatus = "关注";  // 目标用户关注了当前用户
+                relationshipStatus = "回关";  // 目标用户关注了当前用户（别人关注了我，我没有关注别人）
             } else {
-                relationshipStatus = "无关系";  // 如果没有关注关系
+                relationshipStatus = "关注";  // 如果没有关注关系（我们都没有互相关注）
             }
         }
 
