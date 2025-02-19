@@ -88,6 +88,11 @@ public class Conversation {
     @Schema(description = "是否置顶", example = "true")
     private Boolean isTop = false;
 
+    //是否免打扰
+    @Column(name= "is_disturb")
+    @Schema(description = "是否免打扰", example = "true")
+    private Boolean isDisturb = false;
+
 
 
 //    @Column(name = "created_at", nullable = true, updatable = false)

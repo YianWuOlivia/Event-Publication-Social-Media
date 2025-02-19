@@ -77,6 +77,16 @@ public class GroupMember {
     @Schema(description = "群聊备注")
     private String groupRemark;
 
+    //是否免打扰
+    @Column(name = "is_disturb")
+    @Schema(description = "是否免打扰", example = "true")
+    private Boolean isDisturb = false;
+
+    //是否屏蔽
+    @Column(name = "is_blocked")
+    @Schema(description = "是否屏蔽", example = "true")
+    private Boolean isBlocked = false;
+
     @PrePersist
     public void prePersist() {
         joinedTime = java.time.LocalDateTime.now();
