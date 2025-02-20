@@ -71,12 +71,20 @@ public class ActivityService {
             }
             activity.setImages(imageUrls);  // Set the list of image URLs
         }
+
+        activityRepository.save(activity);
+
         // 创建群聊
         GroupChat groupChat = new GroupChat();
         groupChat.setActivityId(activity.getId());
         groupChat.setOwnerId(activity.getCreatorId());
         groupChat.setGroupName(activity.getTitle()+"群");
-        groupChat.setGroupAvatar(activity.getImages().get(0));
+        groupChat.setGroupDescription("This is the group chat for: " + activity.getTitle());
+        if (activity.getImages()!=null && activity.getImages().size()>0) {
+            groupChat.setGroupAvatar(activity.getImages().get(0));
+        } else {
+            groupChat.setGroupAvatar("insert-link-to-default-group-avatar");
+        }
         groupChatRepository.save(groupChat);
 
         //群主入群
@@ -89,7 +97,7 @@ public class ActivityService {
         groupMember.setAvatar(groupChat.getGroupAvatar());
         groupMemberService.save(groupMember);
 
-        return activityRepository.save(activity);
+        return activity;
     }
 
     // 修改活动
