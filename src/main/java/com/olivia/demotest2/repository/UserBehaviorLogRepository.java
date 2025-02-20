@@ -67,4 +67,14 @@ public interface UserBehaviorLogRepository extends JpaRepository<UserBehaviorLog
 //                                            @Param("contentType") String contentType,
 //                                            @Param("lastRecommendedActivityIds") List<Long> lastRecommendedActivityIds,
 //                                            Pageable pageable);  // Pageable for limiting the results
+
+
+    @Query("SELECT CASE WHEN COUNT(ubl) > 0 THEN true ELSE false END " +
+            "FROM UserBehaviorLog ubl WHERE ubl.userId = :userId " +
+            "AND ubl.contentId = :contentId AND ubl.interactionType = :interactionType " +
+            "AND ubl.contentType = 'Activity'")
+    boolean existsByUserIdAndContentIdAndInteractionTypeAndContentType(
+            @Param("userId") Long userId,
+            @Param("contentId") Long contentId,
+            @Param("interactionType") String interactionType);
 }

@@ -1,8 +1,10 @@
 package com.olivia.demotest2.controller;
 
 import com.olivia.demotest2.common.BaseContext;
+import com.olivia.demotest2.dto.ActivityWithStatusDTO;
 import com.olivia.demotest2.entity.Activity;
 import com.olivia.demotest2.dto.ActivityDetailsDTO;
+import com.olivia.demotest2.dto.ActivityDetailsWithStatusDTO;
 import com.olivia.demotest2.Service.ActivityService;
 import com.olivia.demotest2.Service.UserBehaviorService;
 import com.olivia.demotest2.entity.Post;
@@ -112,14 +114,18 @@ public class ActivityController {
     /**
      * 查询活动详情
      * @param id
+     * @param userId
      * @return
      */
     @GetMapping("/{id}")
-    public ResponseEntity<?> getActivityDetails(@PathVariable Long id) {
+    public ResponseEntity<?> getActivityDetails(@PathVariable Long id, @RequestParam Long userId) {
         try {
             // Fetch activity details using the service method
             ActivityDetailsDTO activity = activityService.getActivityDetails(id);
-            return ResponseEntity.ok(activity);
+            boolean isCollected= userBehaviorService.isActivityBehaviorExist(userId,id,"collected");
+            boolean isRegister= userBehaviorService.isActivityBehaviorExist(userId,id,"registered");
+            ActivityDetailsWithStatusDTO activityDetailsWithStatusDTO=new ActivityDetailsWithStatusDTO(activity,isCollected,isRegister);
+            return ResponseEntity.ok(activityDetailsWithStatusDTO);
         } catch (RuntimeException e) {
             // Print error message to the console or log it
             System.err.println("Error fetching activity details: " + e.getMessage());
@@ -145,6 +151,7 @@ public class ActivityController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
     }
+
 
     //Undo collect activity
     /**
@@ -181,22 +188,26 @@ public class ActivityController {
         }
     }
 
-    // Endpoint to get all posts collected by a user 获取所有我收藏的活动
+    // Endpoint to get all posts collected by a user 获取所有互动过的活动
     /**
-     * 获取所有我收藏的活动
+     * 获取所有我互动过的活动
      * @param userId
      * @param type
      * @return
      */
     @GetMapping("/interacted")
-    public ResponseEntity<List<ActivityDetailsDTO>> getInteractedActivities(@RequestParam Long userId, @RequestParam String type) {
+    public ResponseEntity<List<ActivityWithStatusDTO>> getInteractedActivities(@RequestParam Long userId, @RequestParam String type) {
         List<Long> collectedActivities = activityService.getInteractedActivities(userId, type);
         if (collectedActivities.isEmpty()) {
             return ResponseEntity.noContent().build(); // If no posts are collected
         }else{
-            List<ActivityDetailsDTO> activities = new ArrayList<>();
+            List<ActivityWithStatusDTO> activities = new ArrayList<>();
             for (Long id : collectedActivities) {
-                activities.add(activityService.getActivityDetails(id));
+                // 获取用户对活动的行为
+                boolean isCollected = userBehaviorService.isActivityBehaviorExist(userId, id, "collected");
+                boolean isRegistered = userBehaviorService.isActivityBehaviorExist(userId, id, "registered");
+                boolean isCancelled = userBehaviorService.isActivityBehaviorExist(userId, id, "cancel_registration");
+                activities.add(new ActivityWithStatusDTO(activityService.getActivityDetails(id).getActivity(),isCollected,isRegistered,isCancelled));
             }
             return ResponseEntity.ok(activities);
         }

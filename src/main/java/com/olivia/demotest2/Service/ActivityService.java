@@ -214,7 +214,7 @@ public class ActivityService {
         return new ActivityDetailsDTO(activity, creator, remainingspot, recentRegistrants);
     }
 
-    // Method to collect an activity
+    // Method to collect an activity收藏活动
     public String collectActivity(Long userId, Long activityId) {
         // Find the activity by its ID
         Optional<Activity> optionalActivity = activityRepository.findById(activityId);
@@ -246,7 +246,7 @@ public class ActivityService {
         }
     }
 
-    //Method to cancel a collect
+    //Method to cancel a collect取消收藏活动
     public String undoCollectActivity(Long userId, Long activityId) {
         // Find the activity by its ID
         Optional<Activity> optionalActivity = activityRepository.findById(activityId);
@@ -289,7 +289,7 @@ public class ActivityService {
         }
     }
 
-    // Method to get all activities collected by a user
+    // Method to get all activities collected by a user获取用户收藏的所有活动
     public List<Long> getAllCollectedActivities(Long userId) {
         // Fetch the list of activity IDs
         List<Long> collectedActivityIds = userBehaviorLogRepository.findByUserIdAndInteractionTypeAndContentType(userId, "collect", "Activity");

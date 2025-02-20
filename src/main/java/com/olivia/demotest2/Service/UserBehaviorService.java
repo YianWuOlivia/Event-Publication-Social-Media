@@ -56,4 +56,8 @@ public class UserBehaviorService {
                 .collect(Collectors.toList());
     }
 
+    // 根据 userId、contentId 和 interactionType 查询是否存在该条 Activity 类型的记录
+    public boolean isActivityBehaviorExist(Long userId, Long contentId, String interactionType) {
+        return userBehaviorLogRepository.existsByUserIdAndContentIdAndInteractionTypeAndContentType(userId, contentId, interactionType);
+    }
 }

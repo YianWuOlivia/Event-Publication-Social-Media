@@ -120,7 +120,12 @@ public class ActivityRegistrationService {
                 member.setGroupChat(groupChat);
                 groupMemberRepository.save(member);
             }
+            Optional<UserBehaviorLog> logEntry = userBehaviorLogRepository.findByUserIdAndContentIdAndInteractionTypeAndContentType(userId, activity.getId(), "cancel_registration", "Activity");
 
+            if (logEntry.isPresent()) {
+                // If the log exists, delete it
+                boolean deleted = userBehaviorService.deleteUserInteraction(userId, activity.getId(), "cancel_registration", "Activity");
+            }
             userBehaviorService.logUserInteraction(userId, activityId, "register", "Activity");
 
             //推送消息给用户本人
@@ -262,6 +267,7 @@ public class ActivityRegistrationService {
                 UserBehaviorLog userBehaviorLog = logEntry.get();
                 userBehaviorLog.setInteractionType("cancel_registration");
                 userBehaviorLogRepository.save(userBehaviorLog);
+                boolean deleted = userBehaviorService.deleteUserInteraction(userId, activity.getId(), "register", "Activity");
                 return "报名取消成功！"; // Success message
             } else {
                 // Log entry does not exist
