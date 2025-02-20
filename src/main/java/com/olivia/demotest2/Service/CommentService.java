@@ -1,17 +1,18 @@
 package com.olivia.demotest2.Service;
 
+import com.olivia.demotest2.Exception.UnauthorizedAccessException;
 import com.olivia.demotest2.entity.Comment;
 import com.olivia.demotest2.entity.User;
 import com.olivia.demotest2.repository.CommentRepository;
-import com.olivia.demotest2.response.InteractMessage;
+import com.olivia.demotest2.repository.UserRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
-
-import static com.olivia.demotest2.ws.WebSocketServer.sendInteractMessage;
+import java.util.Optional;
 
 @Service
 public class CommentService {
@@ -20,8 +21,9 @@ public class CommentService {
 
     @Autowired
     private UserBehaviorService userBehaviorService;
+
     @Autowired
-    private UserService userService;
+    private UserRepository userRepository;
 
     //Delete a comment by its ID
     public void deleteComment(Long id) {
@@ -29,27 +31,48 @@ public class CommentService {
     }
 
     //Creating a new comment
-    public Comment createComment(Comment comment) {
+    public Comment createComment(String content, String contentType, Long contentId, Long userId, Long parentId, Long replyTo) {
+        Comment comment = new Comment();
+        Optional<User> user = userRepository.findById(userId);
+        if (user.isPresent()) {
+            User user1 = user.get();
+            comment.setUserName(user1.getNickname());
+            comment.setAvatar(user1.getAvatarUrl());
+            comment.setUserId(userId);
+        } else{
+            throw new UnauthorizedAccessException("Invalid user trying to create a comment");
+        }
         comment.setCreatedAt(LocalDateTime.now());
         comment.setUpdatedAt(LocalDateTime.now());
-        Long postId = comment.getContentId();
-        Long userId = comment.getUserId();
-        String contentType = comment.getContentType();
-        userBehaviorService.logUserInteraction(userId, postId, "comment", contentType);
-
-        //推送给被评论的人
-        InteractMessage interactMessage = new InteractMessage();
-        User user = userService.getUserById(userId).get();
-        interactMessage.setName(user.getNickname());
-        interactMessage.setImageUrl(user.getAvatarUrl());
-        interactMessage.setContent("评论了你发布的"+comment.getContentType());
-        sendInteractMessage(userId,interactMessage);
-
+        comment.setContent(content);
+        comment.setContentType(contentType);
+        comment.setContentId(contentId);
+        if (parentId != null){
+            comment.setParentId(parentId);
+        } else {
+            comment.setParentId(0L);
+        }
+        if (replyTo != null) {
+            Optional<Comment> replyComment = commentRepository.findById(replyTo);
+            if (replyComment.isPresent()) {
+                Comment reply = replyComment.get();
+                comment.setReplyToName(reply.getUserName());
+                comment.setReplyTo(replyTo);
+                comment.setParentId(reply.getParentId());
+            } else {
+                throw new UnauthorizedAccessException("Invalid reply to trying to create a comment");
+            }
+        }
+        userBehaviorService.logUserInteraction(userId, contentId, "comment", contentType);
         return commentRepository.save(comment);
     }
 
-    public List<Comment> getComments(Long contentId, Long parentId, Pageable pageable) {
-        return commentRepository.findByContentIdAndParentId(contentId, parentId, pageable);
+    public List<Comment> getComments(Long contentId, String contentType) {
+        return commentRepository.findByContentIdAndContentType(contentId, contentType);
+    }
+
+    public List<Comment> getSecondComments(Long commentId) {
+        return commentRepository.findByParentId(commentId);
     }
 
     public Comment updateComment(Long id, String newContent) {
@@ -60,6 +83,7 @@ public class CommentService {
         return commentRepository.save(comment);
     }
 
+    @Transactional
     public String deleteComment(Long id, Long userId) {
         Comment comment = commentRepository.findById(id).orElse(null);
         if (comment == null) {
@@ -70,8 +94,12 @@ public class CommentService {
             return "You can only delete your own comment"; // Unauthorized attempt to delete someone else's comment
         }
 
-        comment.setStatus(2); // Set status to 'deleted'
-        commentRepository.save(comment);
+        // Delete all related comments (child comments)
+        commentRepository.deleteByParentIdOrReplyTo(id, id);
+
+        // Delete the comment itself
+        commentRepository.delete(comment);
+
         return "Comment deleted successfully"; // Success message
     }
 
@@ -83,15 +111,6 @@ public class CommentService {
 
         comment.setLikeCount(comment.getLikeCount() + 1);
         commentRepository.save(comment);
-
-        //推送消息给发布评论的人
-        InteractMessage interactMessage = new InteractMessage();
-        User user = userService.getUserById(comment.getUserId()).get();
-        interactMessage.setName(user.getNickname());
-        interactMessage.setImageUrl(user.getAvatarUrl());
-        interactMessage.setContent("赞了你的评论");
-        sendInteractMessage(comment.getUserId(),interactMessage);
-
         return "Comment liked successfully"; // Success message
     }
 
