@@ -35,5 +35,8 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     Page<PostWithUserDTO> findByTitleContaining(String title, Pageable pageable);  // 根据用户名模糊查询
 
     Optional<Post> findById(Long id);
+
+    @Query("SELECT p FROM Post p WHERE p.userId = :userId")
+    List<Post> updateuser(@Param("userId") Long userId);
 }
 
