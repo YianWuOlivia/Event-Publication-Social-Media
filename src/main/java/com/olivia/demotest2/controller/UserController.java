@@ -2,16 +2,19 @@ package com.olivia.demotest2.controller;
 
 import com.olivia.demotest2.Service.UserService;
 import com.olivia.demotest2.entity.User;
+import com.olivia.demotest2.utils.AliOSSUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -23,6 +26,8 @@ public class UserController {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private AliOSSUtils aliOSSUtils;
     /**
      * 获取用户资料
      * @param userId
@@ -42,7 +47,7 @@ public class UserController {
      * 更新用户资料
      * @param userId
      * @param nickname
-     * @param avatarUrl
+     * @param avatar
      * @param gender
      * @param birthday
      * @param location
@@ -52,29 +57,59 @@ public class UserController {
      * @return
      */
     @PostMapping("/profile")
-    public ResponseEntity<User> updateProfile(@RequestParam Long userId,
-                                              @RequestParam(required = false) String nickname,
-                                              @RequestParam(required = false) String avatarUrl,
-                                              @RequestParam(required = false) String gender,
-                                              @RequestParam(required = false) String birthday,
-                                              @RequestParam(required = false) String location,
-                                              @RequestParam(required = false) String school,
-                                              @RequestParam(required = false) String introduction,
-                                              @RequestParam(required = false) String backgroundImage) {
+    @Operation(
+            summary = "Update User Profile 更新用户资料",
+            description = "Update the user profile with optional fields. Only provided fields will be updated."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Successfully updated user profile",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = User.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid input parameters"),
+            @ApiResponse(responseCode = "404", description = "User not found"),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    public ResponseEntity<User> updateProfile(
+            @Parameter(description = "User ID to update the profile", required = true, example = "1") @RequestParam Long userId,
+            @Parameter(description = "User nickname", required = false) @RequestPart(required = false) String nickname,
+            @Parameter(description = "Avatar image file", required = false) @RequestPart(required = false) MultipartFile avatar,
+            @Parameter(description = "Background image file", required = false) @RequestPart(required = false) MultipartFile backgroundImage,
+            @Parameter(description = "User gender", required = false) @RequestPart(required = false) String gender,
+            @Parameter(description = "User birthday in yyyy-MM-dd format", required = false) @RequestPart(required = false) String birthday,
+            @Parameter(description = "User location", required = false) @RequestPart(required = false) String location,
+            @Parameter(description = "User school", required = false) @RequestPart(required = false) String school,
+            @Parameter(description = "User introduction", required = false) @RequestPart(required = false) String introduction) {
 
+        // Parse the birthday if it's provided
         LocalDateTime birthdayDate = null;
         if (birthday != null && !birthday.isEmpty()) {
             birthdayDate = LocalDate.parse(birthday).atStartOfDay();
         }
-        User user = userService.updateUserProfile(userId, nickname, avatarUrl, gender, birthdayDate, location, school, introduction, backgroundImage);
+
+        // Prepare the URLs for avatar and backgroundImage if files are provided
+        String avatarUrl = null;
+        String backgroundImageUrl = null;
+
+        try {
+            if (avatar != null && !avatar.isEmpty()) {
+                avatarUrl = aliOSSUtils.upload(avatar); // Assuming this method generates the URL for the uploaded image
+            }
+            if (backgroundImage != null && !backgroundImage.isEmpty()) {
+                backgroundImageUrl = aliOSSUtils.upload(backgroundImage); // Upload and generate the URL
+            }
+        } catch (Exception e) {
+            // Handle any potential upload exceptions here
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(null);  // Return error response if the upload fails
+        }
+
+        // Update the user profile with the given fields
+        User user = userService.updateUserProfile(userId, nickname, avatarUrl, gender, birthdayDate, location, school, introduction, backgroundImageUrl);
 
         if (user != null) {
-            // If user is found and updated, return HTTP 200 with the updated user
-            return ResponseEntity.ok(user);
+            return ResponseEntity.ok(user); // Successfully updated user profile
         } else {
-            // If user is not found, return HTTP 404 Not Found
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(null);  // Return null body with 404 status
+                    .body(null); // Return 404 if the user is not found
         }
     }
 

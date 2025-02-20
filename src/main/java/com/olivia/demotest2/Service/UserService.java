@@ -1,9 +1,10 @@
 package com.olivia.demotest2.Service;
 
+import com.olivia.demotest2.entity.Comment;
 import com.olivia.demotest2.entity.Conversation;
+import com.olivia.demotest2.entity.Post;
 import com.olivia.demotest2.entity.User;
-import com.olivia.demotest2.repository.ConversationRepository;
-import com.olivia.demotest2.repository.UserRepository;
+import com.olivia.demotest2.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -25,6 +26,12 @@ public class UserService {
 
     @Autowired
     private ConversationRepository conversationRepository;
+
+    @Autowired
+    private CommentRepository commentRepository;
+
+    @Autowired
+    private PostRepository postRepository;
 
     @Autowired
     private StringRedisTemplate redisTemplate;  //Redis配置
@@ -64,15 +71,34 @@ public class UserService {
 
         if (optionalUser.isPresent()) {
             User user = optionalUser.get();
-            user.setNickname(nickname);
-            user.setAvatarUrl(avatarUrl);
-            user.setUpdatedAt(LocalDateTime.now());
-            user.setGender(gender);
-            user.setBirthday(birthday);
-            user.setLocation(location);
-            user.setSchool(school);
-            user.setIntroduction(introduction);
-            user.setBackgroundImage(backgroundImage);
+
+            // Update fields only if they are provided
+            if (nickname != null) {
+                user.setNickname(nickname);
+            }
+            if (avatarUrl != null) {
+                user.setAvatarUrl(avatarUrl);
+            }
+            if (gender != null) {
+                user.setGender(gender);
+            }
+            if (birthday != null) {
+                user.setBirthday(birthday);
+            }
+            if (location != null) {
+                user.setLocation(location);
+            }
+            if (school != null) {
+                user.setSchool(school);
+            }
+            if (introduction != null) {
+                user.setIntroduction(introduction);
+            }
+            if (backgroundImage != null) {
+                user.setBackgroundImage(backgroundImage);
+            }
+
+            user.setUpdatedAt(LocalDateTime.now()); // Update the timestamp
 
             // Save the updated user
             User updatedUser = userRepository.save(user);
@@ -89,10 +115,14 @@ public class UserService {
         }
     }
 
+
     @Async
     public void updateRelatedConversationsAsync(Long userId, String newNickname, String newAvatarUrl) {
         CompletableFuture.runAsync(() -> {
             List<Conversation> conversations = conversationRepository.findByTargetId(userId);
+            List<Comment> comments = commentRepository.findByUserId(userId);
+            List<Comment> replyComments = commentRepository.findByReplyTo(userId);
+            List<Post> posts = postRepository.updateuser(userId);
             for (Conversation conversation : conversations) {
                 if (newNickname != null) {
                     conversation.setTargetName(newNickname);
@@ -102,6 +132,27 @@ public class UserService {
                 }
             }
             conversationRepository.saveAll(conversations);
+            for (Comment comment : comments) {
+                if (newNickname != null) {
+                    comment.setUserName(newNickname);
+                }
+                if (newAvatarUrl != null) {
+                    comment.setAvatar(newAvatarUrl);
+                }
+            }
+            commentRepository.saveAll(comments);
+            for (Comment comment : replyComments) {
+                if (newNickname != null) {
+                    comment.setReplyToName(newNickname);
+                }
+            }
+            commentRepository.saveAll(replyComments);
+            for (Post post : posts) {
+                if (newNickname != null) {
+                    post.setNickname(newNickname);
+                }
+            }
+            postRepository.saveAll(posts);
         });
     }
 
