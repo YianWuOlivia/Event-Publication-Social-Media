@@ -8,6 +8,7 @@ import com.olivia.demotest2.dto.ActivityDetailsWithStatusDTO;
 import com.olivia.demotest2.Service.ActivityService;
 import com.olivia.demotest2.Service.UserBehaviorService;
 import com.olivia.demotest2.entity.Post;
+import com.olivia.demotest2.entity.UserBehaviorLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -15,8 +16,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.persistence.TableGenerator;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -29,7 +32,9 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
+@Slf4j
 @RestController
 @RequestMapping("/activities")
 @Tag(name = "Activity Controller", description = "活动相关接口")
@@ -122,8 +127,8 @@ public class ActivityController {
         try {
             // Fetch activity details using the service method
             ActivityDetailsDTO activity = activityService.getActivityDetails(id);
-            boolean isCollected= userBehaviorService.isActivityBehaviorExist(userId,id,"collected");
-            boolean isRegister= userBehaviorService.isActivityBehaviorExist(userId,id,"registered");
+            boolean isCollected= userBehaviorService.isActivityBehaviorExist(userId,id,"collect");
+            boolean isRegister= userBehaviorService.isActivityBehaviorExist(userId,id,"register");
             ActivityDetailsWithStatusDTO activityDetailsWithStatusDTO=new ActivityDetailsWithStatusDTO(activity,isCollected,isRegister);
             return ResponseEntity.ok(activityDetailsWithStatusDTO);
         } catch (RuntimeException e) {
@@ -195,21 +200,32 @@ public class ActivityController {
      * @param type
      * @return
      */
+
     @GetMapping("/interacted")
-    public ResponseEntity<List<ActivityWithStatusDTO>> getInteractedActivities(@RequestParam Long userId, @RequestParam String type) {
-        List<Long> collectedActivities = activityService.getInteractedActivities(userId, type);
+    public ResponseEntity<Page<ActivityWithStatusDTO>> getInteractedActivities(@RequestParam Long userId, @RequestParam String type,
+            @RequestParam(defaultValue = "0") int page,   // 页码
+            @RequestParam(defaultValue = "10") int size) {
+
+        // 创建分页请求对象
+        Pageable pageable = PageRequest.of(page, size);
+        // 获取用户互动的活动 ID 列表，并传递分页参数
+        Page<Long> collectedActivities = activityService.getInteractedActivities(userId, type, pageable);
         if (collectedActivities.isEmpty()) {
             return ResponseEntity.noContent().build(); // If no posts are collected
         }else{
             List<ActivityWithStatusDTO> activities = new ArrayList<>();
             for (Long id : collectedActivities) {
                 // 获取用户对活动的行为
-                boolean isCollected = userBehaviorService.isActivityBehaviorExist(userId, id, "collected");
-                boolean isRegistered = userBehaviorService.isActivityBehaviorExist(userId, id, "registered");
+                boolean isCollected = userBehaviorService.isActivityBehaviorExist(userId, id, "collect");
+                boolean isRegistered = userBehaviorService.isActivityBehaviorExist(userId, id, "register");
                 boolean isCancelled = userBehaviorService.isActivityBehaviorExist(userId, id, "cancel_registration");
+                System.out.println("Activity ID: " + id + ", Collected: " + isCollected + ", Registered: " + isRegistered + ", Cancelled: " + isCancelled);
+                if(!isCollected&&!isRegistered&&!isCancelled) {
+                    continue;
+                }
                 activities.add(new ActivityWithStatusDTO(activityService.getActivityDetails(id).getActivity(),isCollected,isRegistered,isCancelled));
             }
-            return ResponseEntity.ok(activities);
+            return ResponseEntity.ok(new PageImpl<>(activities, pageable, collectedActivities.getTotalElements()));
         }
     }
 

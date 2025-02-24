@@ -233,6 +233,12 @@ public class ActivityService {
             if (activity.getStatus().equals("cancelled_by_creator")) {
                 return "此活动已被创建者取消！";
             }else {
+                // Check if the user has already collected this activity
+                boolean isAlreadyCollected = userBehaviorService.isActivityBehaviorExist(userId, activityId, "collect");
+
+                if (isAlreadyCollected) {
+                    return "你已经收藏过这个活动！";  // Prevent duplicate collection
+                }
                 userBehaviorService.logUserInteraction(userId, activityId, "collect", "Activity");
                 // Increment the collects field
                 activity.setCollects(activity.getCollects() + 1);
@@ -305,14 +311,14 @@ public class ActivityService {
     }
 
     // Method to get all activities interacted by a user
-    public List<Long> getInteractedActivities(Long userId, String type) {
-        // Fetch the list of activity IDs
+    public Page<Long> getInteractedActivities(Long userId, String type, Pageable pageable) {
         if (type.equals("all")) {
-            List<Long> interactedActivityIds = userBehaviorLogRepository.findDistinctContentIdsByUserIdAndContentType(userId, "Activity");
-            return interactedActivityIds;
+            // Fetch the list of activity IDs with pagination
+            return userBehaviorLogRepository.findDistinctContentIdsByUserIdAndContentType2(userId, "Activity", pageable);
+        } else {
+            // Fetch the list of activity IDs filtered by interaction type with pagination
+            return userBehaviorLogRepository.findByUserIdAndInteractionTypeAndContentType2(userId, type, "Activity", pageable);
         }
-        List<Long> ActivityIds = userBehaviorLogRepository.findByUserIdAndInteractionTypeAndContentType(userId, type, "Activity");
-        return ActivityIds;
     }
 
     public Activity getActivityById(Long id) {

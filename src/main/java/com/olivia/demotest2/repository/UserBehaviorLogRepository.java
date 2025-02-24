@@ -2,6 +2,7 @@ package com.olivia.demotest2.repository;
 
 import com.olivia.demotest2.entity.UserBehaviorLog;
 import io.lettuce.core.dynamic.annotation.Param;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -77,4 +78,13 @@ public interface UserBehaviorLogRepository extends JpaRepository<UserBehaviorLog
             @Param("userId") Long userId,
             @Param("contentId") Long contentId,
             @Param("interactionType") String interactionType);
+
+    // Repository method to find distinct content IDs by userId and contentType with pagination，看要不要DISTINCT
+
+    @Query("SELECT  ubl.contentId FROM UserBehaviorLog ubl WHERE ubl.userId = :userId AND ubl.contentType = :contentType AND (ubl.interactionType = 'collect' OR ubl.interactionType = 'register' OR ubl.interactionType = 'cancel_registration')")
+    Page<Long> findDistinctContentIdsByUserIdAndContentType2(@Param("userId") Long userId, @Param("contentType") String contentType, Pageable pageable);
+
+    // Repository method to find content IDs by userId, interactionType, and contentType with pagination
+    @Query("SELECT ubl.contentId FROM UserBehaviorLog ubl WHERE ubl.userId = :userId AND ubl.interactionType = :interactionType AND ubl.contentType = :contentType")
+    Page<Long> findByUserIdAndInteractionTypeAndContentType2(@Param("userId") Long userId, @Param("interactionType") String interactionType, @Param("contentType") String contentType, Pageable pageable);
 }

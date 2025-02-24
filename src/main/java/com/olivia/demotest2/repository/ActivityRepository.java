@@ -189,4 +189,6 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
 
     List<Activity> findByCreatorId(Long targetId);
 
+    @Query("SELECT COUNT(a) FROM Activity a WHERE a.creatorId = :creatorId")
+    Integer countActivitiesByCreatorId(@Param("creatorId") Long creatorId);
 }

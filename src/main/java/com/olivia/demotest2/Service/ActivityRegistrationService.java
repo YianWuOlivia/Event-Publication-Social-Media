@@ -57,7 +57,8 @@ public class ActivityRegistrationService {
             ActivityRegistration registration = existingRegistration.get();
             if (registration.getStatus() == 1) {
                 return "用户已报名该活动！"; // Return error message for already registered
-            } else {
+            }
+            else {
                 // Update the status to 1 (registered)
                 registration.setStatus(1);
                 registration.setRegistrationTime(LocalDateTime.now()); // Update timestamp
@@ -267,7 +268,6 @@ public class ActivityRegistrationService {
                 UserBehaviorLog userBehaviorLog = logEntry.get();
                 userBehaviorLog.setInteractionType("cancel_registration");
                 userBehaviorLogRepository.save(userBehaviorLog);
-                boolean deleted = userBehaviorService.deleteUserInteraction(userId, activity.getId(), "register", "Activity");
                 return "报名取消成功！"; // Success message
             } else {
                 // Log entry does not exist

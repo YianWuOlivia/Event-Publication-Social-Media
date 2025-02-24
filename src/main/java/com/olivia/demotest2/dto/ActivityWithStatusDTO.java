@@ -1,7 +1,9 @@
 package com.olivia.demotest2.dto;
 
 import com.olivia.demotest2.entity.Activity;
+import io.swagger.v3.oas.annotations.media.Schema;
 
+@Schema(description = "活动及用户互动状态DTO")
 public class ActivityWithStatusDTO {
     private boolean isCollected;
     private boolean isRegistered;

@@ -27,4 +27,7 @@ public interface VideoRepository extends JpaRepository<Video, Long> {
     // Custom query to find the most popular videos (e.g., ordered by likeCount or viewCount)
     @Query("SELECT v FROM Video v ORDER BY v.viewCount DESC")
     List<Video> findMostPopularVideos(Pageable pageable);
+
+    @Query("SELECT COUNT(v) FROM Video v WHERE v.userId = :userId")
+    Integer countVideosByUserId(Long userId);
 }

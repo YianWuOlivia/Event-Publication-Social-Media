@@ -38,5 +38,8 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     @Query("SELECT p FROM Post p WHERE p.userId = :userId")
     List<Post> updateuser(@Param("userId") Long userId);
+
+    @Query("SELECT COUNT(p) FROM Post p WHERE p.userId = :userId")
+    Integer countPostsByUserId(@Param("userId") Long userId);
 }
 

@@ -8,6 +8,7 @@ import com.olivia.demotest2.response.InteractMessage;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 import java.util.Optional;
@@ -23,6 +24,12 @@ public class FollowService {
     @Autowired
     private FollowRepository followRepository;
 
+    @Transactional
+    public Optional<Follow> findfollow(Long followerId, Long followedUserId) {
+        User follower = userRepository.findById(followerId).orElseThrow(() -> new RuntimeException("User not found"));
+        User followedUser = userRepository.findById(followedUserId).orElseThrow(() -> new RuntimeException("User not found"));
+        return followRepository.findByFollowerAndFollowedUser(follower,followedUser);
+    }
 
     // Follow a user
     @Transactional
