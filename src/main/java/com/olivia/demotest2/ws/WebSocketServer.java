@@ -172,6 +172,7 @@ public class WebSocketServer {
         if (chatMessage == null) return;
 
         //保存消息
+        chatMessage.setTimestamp(System.currentTimeMillis());
         chatService.saveMessage(chatMessage);
 
         // 更新会话并推送
@@ -473,7 +474,7 @@ public class WebSocketServer {
     public static void sendInteractMessage(Long userId, InteractMessage message) {
         if(webSocketMap.containsKey(userId)){
             WebSocketServer webSocketServer = webSocketMap.get(userId);
-            webSocketServer.sendMessage("SYSTEM",message);
+            webSocketServer.sendMessage("INTERACT",message);
         }else{
             String redisKey = "offline_interact:" + userId;
             redisTemplate.opsForList().rightPush(redisKey,message);
