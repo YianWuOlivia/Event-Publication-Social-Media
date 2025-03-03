@@ -1,11 +1,10 @@
 package com.olivia.demotest2.Service;
 
-import com.olivia.demotest2.entity.Comment;
-import com.olivia.demotest2.entity.Conversation;
-import com.olivia.demotest2.entity.Post;
-import com.olivia.demotest2.entity.User;
+import com.olivia.demotest2.dto.OtherUserInfoDTO;
+import com.olivia.demotest2.entity.*;
 import com.olivia.demotest2.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -32,6 +31,22 @@ public class UserService {
 
     @Autowired
     private PostRepository postRepository;
+
+    @Autowired
+    private ActivityRepository activityRepository;
+
+    @Autowired
+    private VideoRepository videoRepository;
+
+    @Autowired
+    private UserBehaviorLogRepository userBehaviorLogRepository;
+
+    @Autowired
+    @Lazy
+    private UserService userService;
+
+    @Autowired
+    private FollowService followService;
 
     @Autowired
     private StringRedisTemplate redisTemplate;  //Redis配置
@@ -171,4 +186,41 @@ public class UserService {
         }
         return userRepository.findByNicknameContaining(username, Pageable.ofSize(size).withPage(page));
     }
+
+    public OtherUserInfoDTO getOtherUserInfoWithUser(Long id, Long myId) {
+        Optional<User> optionalUser = userService.getUserProfile(id);
+        if (!optionalUser.isPresent()) {
+            throw new RuntimeException("User not found with id: " + id);
+        }
+
+        Optional<Follow> my2other = followService.findfollow(id, myId);
+        Optional<Follow> other2my = followService.findfollow(myId, id);
+        int followerStatus = 0; // 0: 未关注
+        if (my2other.isPresent() && other2my.isPresent()) {
+            followerStatus = 2; // 互关
+        } else if (my2other.isPresent()) {
+            followerStatus = 1; // 我关注了他
+        }
+
+        int issuePostCount = postRepository.countPostsByUserId(id);
+        int issueActivityCount = activityRepository.countActivitiesByCreatorId(id);
+        int issueVideoCount = videoRepository.countVideosByUserId(id);
+
+        int collectPostCount = userBehaviorLogRepository.countCollectsByUserIdAndContentType(id, "Post");
+        int collectActivityCount = userBehaviorLogRepository.countCollectsByUserIdAndContentType(id, "Activity");
+        int collectVideoCount = userBehaviorLogRepository.countCollectsByUserIdAndContentType(id, "Video");
+
+        OtherUserInfoDTO dto = new OtherUserInfoDTO();
+        dto.setUser(optionalUser.get());
+        dto.setFollowerStatus(followerStatus);
+        dto.setIssuePostCount(issuePostCount);
+        dto.setIssueActivityCount(issueActivityCount);
+        dto.setIssueVideoCount(issueVideoCount);
+        dto.setCollectPostCount(collectPostCount);
+        dto.setCollectActivityCount(collectActivityCount);
+        dto.setCollectVideoCount(collectVideoCount);
+
+        return dto;
+    }
 }
+

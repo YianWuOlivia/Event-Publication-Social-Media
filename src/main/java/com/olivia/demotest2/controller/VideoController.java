@@ -6,6 +6,7 @@ import com.olivia.demotest2.utils.JwtTokenProvider;
 import com.olivia.demotest2.entity.Video;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -99,4 +100,39 @@ public class VideoController {
         // Perform additional actions (e.g., update view count, etc.)
         return ResponseEntity.ok("Video viewed successfully!");
     }
+
+
+    /**
+     * 收藏视频
+     * @param videoId
+     * @param userId
+     * @return
+     */
+    ///重复收藏的后端代码处理没有，前端的收藏按钮应该是只有一个按钮要么点一次收藏再点一次取消收藏，应该不会出现重复收藏的可能
+    @PostMapping("/{videoId}/collect")
+    public ResponseEntity<String> collectVideo(@PathVariable Long videoId, @RequestParam Long userId) {
+        try {
+            String result=videoService.collectVideo(userId, videoId);
+            return ResponseEntity.ok( result);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        }
+    }
+
+    /**
+     * 取消收藏视频
+     * @param videoId
+     * @param userId
+     * @return
+     */
+    @PostMapping("/{videoId}/undocollect")
+    public ResponseEntity<String> undoCollectPost(@PathVariable Long videoId, @RequestParam Long userId) {
+        try {
+            String result=videoService.undoCollectVideo(userId, videoId);
+            return ResponseEntity.ok(result);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        }
+    }
+
 }

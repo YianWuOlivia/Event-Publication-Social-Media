@@ -5,6 +5,7 @@ import com.olivia.demotest2.repository.*;
 import com.olivia.demotest2.response.SystemMessage;
 import com.olivia.demotest2.ws.WebSocketServer;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -36,6 +37,7 @@ public class ActivityRegistrationService {
     private GroupMemberRepository groupMemberRepository;
 
     @Autowired
+    @Lazy
     private UserService userService;
 
     // 用户报名活动
@@ -52,55 +54,17 @@ public class ActivityRegistrationService {
             return "该活动已满员，无法添加报名！";
         }
         // Check if there is already a registration entry for the user and activity
-        Optional<ActivityRegistration> existingRegistration = registrationRepository.findByUserIdAndActivityIdAndNameAndPhone(userId, activityId, name, phone);
-        if (existingRegistration.isPresent()) {
-            ActivityRegistration registration = existingRegistration.get();
-            if (registration.getStatus() == 1) {
-                return "用户已报名该活动！"; // Return error message for already registered
+        Optional<UserBehaviorLog> logEntry = userBehaviorLogRepository.findByUserIdAndContentIdAndInteractionTypeAndContentType(userId, activityId, "register", "Activity");
+        if (logEntry.isPresent()) {
+            return "用户已报名该活动！";
+        }
+        else{
+            userBehaviorService.logUserInteraction(userId, activityId, "register", "Activity");
+            Optional<UserBehaviorLog> logEntry2 = userBehaviorLogRepository.findByUserIdAndContentIdAndInteractionTypeAndContentType(userId, activityId, "cancel_registration", "Activity");
+            if (logEntry2.isPresent()) {
+                // If the log exists, delete it
+                boolean deleted = userBehaviorService.deleteUserInteraction(userId, activityId, "cancel_registration", "Activity");
             }
-            else {
-                // Update the status to 1 (registered)
-                registration.setStatus(1);
-                registration.setRegistrationTime(LocalDateTime.now()); // Update timestamp
-                registrationRepository.save(registration);
-
-                activity.setCurrentParticipants(activity.getCurrentParticipants() + 1);
-                activityRepository.save(activity);
-
-                // 加入群聊
-                GroupChat groupChat = groupChatRepository.findByActivityId(activityId);
-                if (groupChat != null) {
-                    GroupMember member = new GroupMember();
-                    member.setUserId(userId);
-                    member.setGroupChat(groupChat);
-                    member.setRole("MEMBER");
-                    member.setJoinedTime(LocalDateTime.now());
-                    member.setNickname(groupChat.getGroupName());
-                    member.setAvatar(groupChat.getGroupAvatar());
-                    groupMemberRepository.save(member);
-                }
-
-                userBehaviorService.logUserInteraction(userId, activityId, "register", "Activity");
-
-                //推送消息给用户本人
-                SystemMessage systemMessage = new SystemMessage();
-                systemMessage.setName(activity.getTitle());
-                systemMessage.setImageUrl(activity.getImages().get(0));
-                systemMessage.setContent("您已成功报名"+activity.getTitle());
-                sendSyetemMessage(userId,systemMessage);
-
-                //推送消息给活动发起人
-                SystemMessage systemMessage1 = new SystemMessage();
-                User user = userService.getUserById(userId).get();
-                systemMessage1.setName(user.getNickname());
-                systemMessage1.setImageUrl(user.getAvatarUrl());
-                systemMessage1.setContent("报名了您发布的"+activity.getTitle()+"活动");
-                sendSyetemMessage(activity.getCreatorId(),systemMessage1);
-
-                return "报名成功！您的订单号为：" + registration.getId() + " 请妥善保管！"; // Return success message for re-registration
-            }
-        } else {
-            // No existing registration; create a new one
             ActivityRegistration registration = new ActivityRegistration();
             registration.setUserId(userId);
             registration.setActivityId(activityId);
@@ -121,14 +85,6 @@ public class ActivityRegistrationService {
                 member.setGroupChat(groupChat);
                 groupMemberRepository.save(member);
             }
-            Optional<UserBehaviorLog> logEntry = userBehaviorLogRepository.findByUserIdAndContentIdAndInteractionTypeAndContentType(userId, activity.getId(), "cancel_registration", "Activity");
-
-            if (logEntry.isPresent()) {
-                // If the log exists, delete it
-                boolean deleted = userBehaviorService.deleteUserInteraction(userId, activity.getId(), "cancel_registration", "Activity");
-            }
-            userBehaviorService.logUserInteraction(userId, activityId, "register", "Activity");
-
             //推送消息给用户本人
             SystemMessage systemMessage = new SystemMessage();
             systemMessage.setName(activity.getTitle());
@@ -230,15 +186,24 @@ public class ActivityRegistrationService {
             }
             return "该活动已被创建者取消！已自动帮您取消报名！";
         }
-        if (registration.getStatus() == 1) {
-            // Cancel registration
-            registration.setStatus(0);
-            registrationRepository.save(registration);
+        Optional<UserBehaviorLog> logEntry = userBehaviorLogRepository.findByUserIdAndContentIdAndInteractionTypeAndContentType(userId, activityId, "cancel_registration", "Activity");
+        if (logEntry.isPresent()) {
+            Optional<UserBehaviorLog> logEntry2 = userBehaviorLogRepository.findByUserIdAndContentIdAndInteractionTypeAndContentType(userId, activityId, "register", "Activity");
+            if (logEntry2.isPresent()) {
+                // If the log exists, delete it
+                boolean deleted = userBehaviorService.deleteUserInteraction(userId, activityId, "register", "Activity");
+            }
+            registrationRepository.deleteByUserIdAndActivityId(userId, activityId);
+            return "用户已取消报名该活动！";
+        }else{
+            userBehaviorService.logUserInteraction(userId, activityId, "cancel_registration", "Activity");
+            Optional<UserBehaviorLog> logEntry2 = userBehaviorLogRepository.findByUserIdAndContentIdAndInteractionTypeAndContentType(userId, activityId, "register", "Activity");
+            if (logEntry2.isPresent()) {
+                // If the log exists, delete it
+                boolean deleted = userBehaviorService.deleteUserInteraction(userId, activityId, "register", "Activity");
+            }
 
-            // Update activity's current participants
-            activity.setCurrentParticipants(activity.getCurrentParticipants() - 1);
-            activityRepository.save(activity);
-
+            registrationRepository.deleteByUserIdAndActivityId(userId, activityId);
             // 退出群聊
             GroupChat groupChat = groupChatRepository.findByActivityId(activity.getId());
             if (groupChat != null) {
@@ -260,22 +225,8 @@ public class ActivityRegistrationService {
             systemMessage2.setContent("取消报名你发布的"+activity.getTitle()+"活动");
             sendSyetemMessage(activity.getCreatorId(),systemMessage2);
 
-            // Find the interaction log by userId, contentId, and interactionType
-            Optional<UserBehaviorLog> logEntry = userBehaviorLogRepository.findByUserIdAndContentIdAndInteractionTypeAndContentType(userId, activity.getId(), "register", "Activity");
+            return "报名取消成功！";
 
-            if (logEntry.isPresent()) {
-                // If the log exists, modify it
-                UserBehaviorLog userBehaviorLog = logEntry.get();
-                userBehaviorLog.setInteractionType("cancel_registration");
-                userBehaviorLogRepository.save(userBehaviorLog);
-                return "报名取消成功！"; // Success message
-            } else {
-                // Log entry does not exist
-                return "用户互动记录中未查找到报名记录！";
-            }
-
-        } else {
-            return "此活动报名已被取消！"; // Error message for already canceled
         }
     }
 //    public void cancelRegistration(Long userId, Long activityId) {
@@ -302,14 +253,7 @@ public class ActivityRegistrationService {
 
     //查看是否已报名该活动
     public boolean registered(Long userId, Long activityId) {
-        Optional<ActivityRegistration> registrationstatus = registrationRepository.findByUserIdAndActivityId(userId, activityId);
-        if (registrationstatus.isPresent()) {
-            ActivityRegistration registration = registrationstatus.get();
-            if (registration.getStatus() == 1) {
-                return true;
-            }
-        }
-        return false;
+        return userBehaviorLogRepository.existsByUserIdAndContentIdAndInteractionTypeAndContentType(userId,activityId,"register");
     }
 
     public boolean activityRelation(Long userId, Long targetId) {

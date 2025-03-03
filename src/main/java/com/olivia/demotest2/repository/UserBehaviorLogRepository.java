@@ -87,4 +87,8 @@ public interface UserBehaviorLogRepository extends JpaRepository<UserBehaviorLog
     // Repository method to find content IDs by userId, interactionType, and contentType with pagination
     @Query("SELECT ubl.contentId FROM UserBehaviorLog ubl WHERE ubl.userId = :userId AND ubl.interactionType = :interactionType AND ubl.contentType = :contentType")
     Page<Long> findByUserIdAndInteractionTypeAndContentType2(@Param("userId") Long userId, @Param("interactionType") String interactionType, @Param("contentType") String contentType, Pageable pageable);
+
+
+    @Query("SELECT COUNT(u) FROM UserBehaviorLog u WHERE u.userId = :userId AND u.interactionType = 'collect' AND u.contentType = :contentType")
+    Integer countCollectsByUserIdAndContentType(@Param("userId") Long userId, @Param("contentType") String contentType);
 }

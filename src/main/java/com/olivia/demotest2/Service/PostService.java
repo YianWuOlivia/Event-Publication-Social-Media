@@ -2,6 +2,7 @@ package com.olivia.demotest2.Service;
 
 import com.olivia.demotest2.Exception.BaseException;
 import com.olivia.demotest2.common.BaseContext;
+import com.olivia.demotest2.entity.Activity;
 import com.olivia.demotest2.entity.Post;
 import com.olivia.demotest2.dto.PostWithUserDTO;
 import com.olivia.demotest2.entity.User;
@@ -192,12 +193,13 @@ public Post createPost(Post post, List<MultipartFile> files) throws IOException 
 
     // Method to collect a post
     public void collectPost(Long userId, Long postId) {
-        userBehaviorService.logUserInteraction(userId, postId, "collect", "Post");
+
         // Find the post by its ID
         Optional<Post> optionalPost = postRepository.findById(postId);
 
         // Check if the post exists
         if (optionalPost.isPresent()) {
+            userBehaviorService.logUserInteraction(userId, postId, "collect", "Post");
             Post post = optionalPost.get();
 
             // Increment the collects field
@@ -218,6 +220,44 @@ public Post createPost(Post post, List<MultipartFile> files) throws IOException 
         }
     }
 
+    //取消收藏帖子
+    public String undoCollectPost(Long userId, Long postId) {
+        // Find the activity by its ID
+        Optional<Post> optionalPost = postRepository.findById(postId);
+
+        // Check if the activity exists
+        if (optionalPost.isPresent()) {
+            Post post = optionalPost.get();
+            // Attempt to delete the original collect log entry
+            boolean deleted = userBehaviorService.deleteUserInteraction(userId, postId, "collect", "Post");
+
+            if (!deleted) {
+                return "您尚未收藏此视频，无法取消收藏！";
+            }
+
+            // Check if the collects field is greater than 0 to avoid negative values
+            if (post.getCollects() > 0) {
+                // Decrement the collects field
+                post.setCollects(post.getCollects() - 1);
+                // Save the updated activity back to the database
+                postRepository.save(post);
+
+                //推送互动消息给帖子作者
+                InteractMessage interactMessage = new InteractMessage();
+                User user = userRepository.findById(BaseContext.getCurrentId()).get();
+                interactMessage.setName(user.getNickname());
+                interactMessage.setImageUrl(user.getAvatarUrl());
+                interactMessage.setContent("取消收藏了你发布的"+post.getTitle()+"帖子");
+                sendInteractMessage(post.getUserId(),interactMessage);
+
+                return "帖子取消收藏成功！";
+            } else {
+                return "此帖子当前没有收藏！";
+            }
+        } else {
+            return "此帖子不存在！";
+        }
+    }
     // Method to get all posts collected by a user
     public List<Post> getAllCollectedPosts(Long userId) {
         // Fetch the list of post IDs

@@ -2,10 +2,12 @@ package com.olivia.demotest2.controller;
 
 import com.olivia.demotest2.Service.FollowService;
 import com.olivia.demotest2.Service.UserService;
+import com.olivia.demotest2.dto.OtherUserInfoDTO;
 import com.olivia.demotest2.entity.Follow;
 import com.olivia.demotest2.entity.User;
 import com.olivia.demotest2.repository.ActivityRepository;
 import com.olivia.demotest2.repository.PostRepository;
+import com.olivia.demotest2.repository.UserBehaviorLogRepository;
 import com.olivia.demotest2.repository.VideoRepository;
 import com.olivia.demotest2.utils.AliOSSUtils;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,6 +46,9 @@ public class UserController {
     private VideoRepository videoRepository;
     @Autowired
     private AliOSSUtils aliOSSUtils;
+    @Autowired
+    private UserBehaviorLogRepository userBehaviorLogRepository;
+
     /**
      * 获取用户资料
      * @param userId
@@ -170,30 +175,17 @@ public class UserController {
         return ResponseEntity.ok(users);
     }
 
-//    /**
-//     * 获取对方用户信息和与用户关系
-//     * @param id
-//     * @param myId
-//     * @return
-//     */
-//    @GetMapping("/otherUser")
-//    public ResponseEntity<?> getOtherUserInfoWithUser(@RequestParam Long id, @RequestParam Long myId) {
-//        Optional<User> optionalUser = userService.getUserProfile(id);
-//        Optional<Follow> my2other=followService.findfollow(id, myId);
-//        Optional<Follow> other2my=followService.findfollow(myId, id);
-//        if(my2other.isPresent()&&other2my.isPresent()){
-//
-//        }
-//        if(my2other.isPresent()){
-//
-//        }
-//        int postCount=postRepository.countPostsByUserId(id);
-//        int activityCount= activityRepository.countActivitiesByCreatorId(id);
-//        int videoCount=videoRepository.countVideosByUserId(id);
-//
-//        //假设所有都没上锁先bool isLockCollect=
-//
-//
-//    }
+    /**
+     * 获取对方用户信息和与用户关系
+     * @param id
+     * @param myId
+     * @return
+     */
+    @GetMapping("/otherUser")
+    public ResponseEntity<OtherUserInfoDTO> getOtherUserInfoWithUser(@RequestParam Long id, @RequestParam Long myId) {
+        OtherUserInfoDTO dto = userService.getOtherUserInfoWithUser(id, myId);
+        return ResponseEntity.ok(dto);
+
+    }
 
 }

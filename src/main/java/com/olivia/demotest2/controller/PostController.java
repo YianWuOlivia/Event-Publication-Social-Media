@@ -186,11 +186,28 @@ public class PostController {
      * @param userId
      * @return
      */
+    ///重复收藏的后端代码处理没有，前端的收藏按钮应该是只有一个按钮要么点一次收藏再点一次取消收藏，应该不会出现重复收藏的可能
     @PostMapping("/{postId}/collect")
     public ResponseEntity<String> collectPost(@PathVariable Long postId, @RequestParam Long userId) {
         try {
             postService.collectPost(userId, postId);
             return ResponseEntity.ok("Post collected successfully.");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        }
+    }
+
+    /**
+     * 取消收藏一篇帖子
+     * @param postId
+     * @param userId
+     * @return
+     */
+    @PostMapping("/{postId}/undocollect")
+    public ResponseEntity<String> undoCollectPost(@PathVariable Long postId, @RequestParam Long userId) {
+        try {
+            postService.undoCollectPost(userId, postId);
+            return ResponseEntity.ok("Post undo collected successfully.");
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         }
