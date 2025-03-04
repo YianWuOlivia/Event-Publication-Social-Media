@@ -25,6 +25,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.Collections;
 import java.util.Optional;
 
 @RestController
@@ -64,19 +67,7 @@ public class UserController {
                 .body(null));
     }
 
-    /**
-     * 更新用户资料
-     * @param userId
-     * @param nickname
-     * @param avatar
-     * @param gender
-     * @param birthday
-     * @param location
-     * @param school
-     * @param introduction
-     * @param backgroundImage
-     * @return
-     */
+
     @PostMapping("/profile")
     @Operation(
             summary = "Update User Profile 更新用户资料",
@@ -89,50 +80,72 @@ public class UserController {
             @ApiResponse(responseCode = "404", description = "User not found"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-    public ResponseEntity<User> updateProfile(
-            @Parameter(description = "User ID to update the profile", required = true, example = "1") @RequestParam Long userId,
-            @Parameter(description = "User nickname", required = false) @RequestPart(required = false) String nickname,
-            @Parameter(description = "Avatar image file", required = false) @RequestPart(required = false) MultipartFile avatar,
-            @Parameter(description = "Background image file", required = false) @RequestPart(required = false) MultipartFile backgroundImage,
-            @Parameter(description = "User gender", required = false) @RequestPart(required = false) String gender,
-            @Parameter(description = "User birthday in yyyy-MM-dd format", required = false) @RequestPart(required = false) String birthday,
-            @Parameter(description = "User location", required = false) @RequestPart(required = false) String location,
-            @Parameter(description = "User school", required = false) @RequestPart(required = false) String school,
-            @Parameter(description = "User introduction", required = false) @RequestPart(required = false) String introduction) {
+    public ResponseEntity<?> updateProfile(
+            @Parameter(description = "User ID to update the profile", required = true, example = "1")
+            @RequestParam Long userId,
 
-        // Parse the birthday if it's provided
+            @Parameter(description = "User nickname", required = false, example = "Olivia")
+            @RequestParam(required = false) String nickname,
+
+            @Parameter(description = "Avatar image file", required = false)
+            @RequestPart(required = false) MultipartFile avatar,
+
+            @Parameter(description = "Background image file", required = false)
+            @RequestPart(required = false) MultipartFile backgroundImage,
+
+            @Parameter(description = "User gender", required = false, example = "Female")
+            @RequestParam(required = false) String gender,
+
+            @Parameter(description = "User birthday in yyyy-MM-dd format", required = false, example = "1995-08-25")
+            @RequestParam(required = false) String birthday,
+
+            @Parameter(description = "User location", required = false, example = "New York")
+            @RequestParam(required = false) String location,
+
+            @Parameter(description = "User school", required = false, example = "Harvard University")
+            @RequestParam(required = false) String school,
+
+            @Parameter(description = "User introduction", required = false, example = "Hello! I love traveling.")
+            @RequestParam(required = false) String introduction
+    ) {
+        // 解析生日
         LocalDateTime birthdayDate = null;
         if (birthday != null && !birthday.isEmpty()) {
-            birthdayDate = LocalDate.parse(birthday).atStartOfDay();
+            try {
+                birthdayDate = LocalDate.parse(birthday, DateTimeFormatter.ofPattern("yyyy-MM-dd")).atStartOfDay();
+            } catch (DateTimeParseException e) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(Collections.singletonMap("error", "Invalid birthday format. Use yyyy-MM-dd"));
+            }
         }
 
-        // Prepare the URLs for avatar and backgroundImage if files are provided
+        // 处理头像和背景图片上传
         String avatarUrl = null;
         String backgroundImageUrl = null;
 
         try {
             if (avatar != null && !avatar.isEmpty()) {
-                avatarUrl = aliOSSUtils.upload(avatar); // Assuming this method generates the URL for the uploaded image
+                avatarUrl = aliOSSUtils.upload(avatar); // 上传图片到 OSS
             }
             if (backgroundImage != null && !backgroundImage.isEmpty()) {
-                backgroundImageUrl = aliOSSUtils.upload(backgroundImage); // Upload and generate the URL
+                backgroundImageUrl = aliOSSUtils.upload(backgroundImage);
             }
         } catch (Exception e) {
-            // Handle any potential upload exceptions here
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(null);  // Return error response if the upload fails
+                    .body(Collections.singletonMap("error", "File upload failed: " + e.getMessage()));
         }
 
-        // Update the user profile with the given fields
+        // 更新用户资料
         User user = userService.updateUserProfile(userId, nickname, avatarUrl, gender, birthdayDate, location, school, introduction, backgroundImageUrl);
 
         if (user != null) {
-            return ResponseEntity.ok(user); // Successfully updated user profile
+            return ResponseEntity.ok(user);
         } else {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(null); // Return 404 if the user is not found
+                    .body(Collections.singletonMap("error", "User not found"));
         }
     }
+
 
     /**
      * 获取用户基本信息
