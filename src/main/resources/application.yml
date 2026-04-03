@@ -53,4 +53,7 @@ springdoc:
   api-docs:
     enabled: true
 
+gaode:
+  api-key: 6890495fa590ca2c266243ca31256425
+
 

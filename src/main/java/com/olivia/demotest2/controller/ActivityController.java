@@ -55,11 +55,15 @@ public class ActivityController {
      * @throws IOException
      */
     @PostMapping()
-    public ResponseEntity<Activity> createActivity(
+    public ResponseEntity<?> createActivity(
             @RequestPart(value = "activity", required = true) Activity activity,
             @RequestPart(value = "files", required = false) List<MultipartFile> files) throws IOException {
-
-        return ResponseEntity.ok(activityService.createActivity(activity, files));
+        Activity a = activityService.createActivity(activity, files);
+        if (a != null) {
+            return ResponseEntity.status(HttpStatus.CREATED).body(a);
+        } else {
+            return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body("无法找到您输入的活动地址，请重试！");
+        }
     }
 
     // 修改活动 (Update an activity)
@@ -239,9 +243,10 @@ public class ActivityController {
     @PostMapping("/{id}/like")
     public ResponseEntity<String> likeActivity(@PathVariable Long id, @RequestParam Long userId) {
         // Log the "like" interaction
-        userBehaviorService.logUserInteraction(userId, id, "like", "Activity");
 
         activityService.incrementLikes(id);
+
+        userBehaviorService.logUserInteraction(userId, id, "like", "Activity");
 
         // Perform additional actions (e.g., update like count, etc.)
         return ResponseEntity.ok("Activity liked successfully!");
@@ -257,9 +262,10 @@ public class ActivityController {
     @PostMapping("/{id}/view")
     public ResponseEntity<String> viewActivity(@PathVariable Long id, @RequestParam Long userId) {
         // Log the "view" interaction
-        userBehaviorService.logUserInteraction(userId, id, "view", "Activity");
 
         activityService.incrementViews(id);
+
+        userBehaviorService.logUserInteraction(userId, id, "view", "Activity");
 
         // Perform additional actions (e.g., update view count, etc.)
         return ResponseEntity.ok("Activity viewed successfully!");

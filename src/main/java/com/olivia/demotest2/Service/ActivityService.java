@@ -7,6 +7,7 @@ import com.olivia.demotest2.response.InteractMessage;
 import com.olivia.demotest2.response.SystemMessage;
 import com.olivia.demotest2.utils.AliOSSUtils;
 import com.olivia.demotest2.dto.ActivityDetailsDTO;
+import com.olivia.demotest2.utils.GaodeMapUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -56,13 +57,31 @@ public class ActivityService {
 
     @Autowired
     private GroupMemberService groupMemberService;
+
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private GaodeMapUtil gaodeMapUtil;
+
 
     // 发布新活动
     public Activity createActivity(Activity activity, List<MultipartFile> files) throws IOException {
         activity.setCreatedTime(LocalDateTime.now());
         activity.setUpdatedTime(LocalDateTime.now());
+
+        // 调用 GaodeMapUtil 获取经纬度
+        if (activity.getLocation() != null && !activity.getLocation().isEmpty() && !activity.getLocation().equals("线上")) {
+            String location = gaodeMapUtil.getCoordinatesFromAddress(activity.getLocation());
+            if (location != null) {
+                String[] coords = location.split(",");
+                activity.setLongitude(Double.parseDouble(coords[0])); // 经度
+                activity.setLatitude(Double.parseDouble(coords[1]));  // 纬度
+            } else {
+                return null;
+            }
+        }
+
         if (files != null && !files.isEmpty()) {
             List<String> imageUrls = new ArrayList<>();
             for (int i = 0; i < Math.min(files.size(), 9); i++) {
